@@ -15,10 +15,10 @@ const SRC = join(ROOT, 'src')
 /** Какво НЕ се превежда: публичните страници за гости (имат собствен превод или са за гости), PDF фактурите, сървърният код. */
 export const EXCLUDE = [
   `pages${sep}stay${sep}`, // публичната страница — свой превод на 6 езика
-  `pages${sep}demo${sep}`, // демо витрината — публична, без превод на приложението
-  `lib${sep}demoData.js`, `lib${sep}demoTour.js`, // примерните данни и текстовете на демото
+  `pages${sep}demo${sep}DemoHome`, `pages${sep}demo${sep}DemoStay`, // демо витрината — публична, без превод на приложението
+  `lib${sep}demoData.js`, // примерните данни и текстовете на демото
   `pages${sep}legal${sep}`, `lib${sep}legal.js`, // Политика и Условия — документи на български; езиковите части са в речниците на /stay
-  `lib${sep}accessLogic.js`, `lib${sep}landingContent.js`, `lib${sep}contact.js`, // платените пакети, текстовете на началната страница и формата „Заяви достъп“ — публични/админ, на български
+   // платените пакети, текстовете на началната страница и формата „Заяви достъп“ — публични/админ, на български
   `pages${sep}admin${sep}`, // „Клиенти“ — вътрешен инструмент само за администратора на StayFlow, на български
   `pages${sep}guest${sep}`, // картата за госта — публична, за гостите на собственика
   `lib${sep}guestConfirm.js`, `lib${sep}confirmationPdf.js`, // съобщението и PDF „Потвърждение“ са документи на български към госта (като фактурата); заглавията на CSV също
@@ -26,7 +26,7 @@ export const EXCLUDE = [
   `lib${sep}icalServer.js`, `lib${sep}bookingRequestServer.js`, `lib${sep}outboxProcessor.js`, `lib${sep}notificationAdapters.js`,
   `lib${sep}autoEntriesServer.js`, `lib${sep}photoAnalysisServer.js`, // само на сървъра
   `pages${sep}DesignSystem.jsx`, // витрината на дизайна — вътрешна
-  `i18n${sep}el.js`, `i18n${sep}mk.js`, `i18n${sep}greece.js`, `i18n${sep}greece2.js`, `i18n${sep}hotel.js`, `i18n${sep}payments.js`, `i18n${sep}fixes.js`, `lib${sep}icalSyncServer.js`, `lib${sep}messageTemplates.js`, // шаблоните са текстове към госта (като guestConfirm.js)
+  `i18n${sep}el.js`, `i18n${sep}mk.js`, `i18n${sep}greece.js`, `i18n${sep}greece2.js`, `i18n${sep}hotel.js`, `i18n${sep}payments.js`, `i18n${sep}fixes.js`, `i18n${sep}landing.js`, `lib${sep}icalSyncServer.js`, `lib${sep}messageTemplates.js`, // шаблоните са текстове към госта (като guestConfirm.js)
    `i18n${sep}en.js`, `i18n${sep}en-properties.js`, `i18n${sep}en-screens.js`, `i18n${sep}translator.js`, `i18n${sep}appLang.js`, `i18n${sep}domTranslator.js`, // самият превод и речниците (AppLangSwitch.jsx се чете като екран)
 ]
 

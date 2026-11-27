@@ -5,7 +5,7 @@ import { PLANS, PLAN_KEYS, yearlyPrice, FREE_MONTHS_YEARLY, TRIAL_DAYS } from '.
 import { PAINS, FEATURES, STEPS, PLAN_FEATURES, FAQ, TESTIMONIALS } from '../../lib/landingContent'
 import { viberUrl, telUrl, mailtoUrl, contactPhone, contactEmail } from '../../lib/contact'
 import { COMPANY } from '../../lib/legal'
-import { useDocumentLang } from '../stay/i18n'
+import AppLangSwitch from '../../i18n/AppLangSwitch'
 import DemoTour from './DemoTour'
 import Calculator from './Calculator'
 import RequestForm from './RequestForm'
@@ -17,7 +17,6 @@ import './landing.css'
 
 /** Началната страница „/“ за невлезли: полза → болки → какво получавате → сметка → цени → стъпки → екрани → въпроси → заявка. */
 export default function Landing({ title, description }) {
-  useDocumentLang()
   const wide = useWide('(min-width: 1000px)')
   // Залепената лента на телефон се показва САМО след героя и докато формата не е на екрана — иначе са 3 еднакви бутона наведнъж.
   const heroRef = useRef(null)
@@ -79,6 +78,7 @@ export default function Landing({ title, description }) {
         {/* 1. Полза */}
         <section className="stay-wrap demo-hero lp-hero" ref={heroRef}>
           <div className="demo-hero__text">
+            <AppLangSwitch className="mb-4 max-w-56" />
             <p className="demo-eyebrow">За имоти под наем</p>
             <h1>Резервациите от Airbnb и Booking на едно място</h1>
             <p>

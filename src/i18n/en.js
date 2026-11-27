@@ -7,8 +7,10 @@ import greece from './greece.js'
 import hotel from './hotel.js'
 import payments from './payments.js'
 import fixes from './fixes.js'
+import landing from './landing.js'
 
 export default {
+  ...landing.en,
   ...properties,
   ...screens,
   ...greece.en,

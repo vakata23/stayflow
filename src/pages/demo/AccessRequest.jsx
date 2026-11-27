@@ -2,7 +2,7 @@ import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { PLAN_KEYS, TRIAL_DAYS } from '../../lib/accessLogic'
-import { useDocumentLang } from '../stay/i18n'
+import AppLangSwitch from '../../i18n/AppLangSwitch'
 import RequestForm from './RequestForm'
 import '../stay/stay.css'
 import './demo.css'
@@ -13,7 +13,6 @@ const DESC = 'Заявете достъп до StayFlow: резервации о
 
 /** /access — отделна страница със само формата (от бутоните „Заяви достъп“, от регистрацията и от екрана „Чака активиране“). */
 export default function AccessRequest() {
-  useDocumentLang()
   const [params] = useSearchParams()
   const plan = PLAN_KEYS.includes(params.get('plan')) ? params.get('plan') : ''
   useEffect(() => {
@@ -46,6 +45,7 @@ export default function AccessRequest() {
         <Link to="/" className="lp-back">
           <ArrowLeft aria-hidden="true" width="16" height="16" /> Към началото
         </Link>
+        <AppLangSwitch className="mb-4 max-w-56" />
         <h1>Опитайте StayFlow {TRIAL_DAYS} дни безплатно</h1>
         <p className="demo-lead">Оставете данните си и ще се свържем с вас лично, за да ви отворим достъпа. Без карта и без задължение.</p>
         <RequestForm defaultPlan={plan} idPrefix="req" />
