@@ -108,7 +108,7 @@ for (const width of [360, 390, 768, 1440]) {
   await page.fill('#calc-price', '100')
   await page.fill('#calc-pct', '12')
   ok('калкулатор: смяна на числата → 120 € на месец', /120 € на месец/.test(await out.innerText()))
-  await page.fill('#calc-nights', '40')
+  await page.fill('#calc-nights', '931')
   ok('калкулатор: невалидно число → подсказка вместо резултат', /Въведете нощувки/.test(await out.innerText()))
   await page.fill('#calc-nights', '')
   ok('калкулатор: празно поле не гърми', /Въведете нощувки/.test(await out.innerText()))

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, Loader2 } from 'lucide-react'
 import { todayISO } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
@@ -7,6 +7,7 @@ import { searchHotelRooms } from '../../lib/hotel'
 import { canRequestType } from '../../lib/hotelLogic'
 import { withLinks } from '../../lib/legalI18n'
 import { useStayLang, serverErrorKey } from './i18n'
+import { checkStay } from './stayRules'
 
 function Note({ kind = 'info', children }) {
   return (
@@ -61,6 +62,31 @@ export default function HotelRooms({ slug, types }) {
 
   const nights = checkIn && checkOut && checkOut > checkIn ? Math.round((new Date(checkOut) - new Date(checkIn)) / 86400000) : 0
 
+  // промяна на дати или гости: старите свободни стаи и избраната стая вече не важат
+  const searchSeq = useRef(0)
+  const changeStay = (set) => (value) => {
+    searchSeq.current += 1
+    set(value)
+    setResults(null)
+    setChosen(null)
+    setSearching(false)
+    setSearchError(null)
+    setSendError(null)
+    setSent(false)
+  }
+  // след „Избери“ формата е под стаите — довеждаме госта до нея
+  const requestRef = useRef(null)
+  const chosenType = chosen?.room_type
+  useEffect(() => {
+    if (!chosenType || !requestRef.current) return
+    requestRef.current.scrollIntoView({ block: 'start' })
+    requestRef.current.querySelector('input')?.focus({ preventScroll: true })
+  }, [chosenType])
+  const sendErrorRef = useRef(null)
+  useEffect(() => {
+    if (sendError) sendErrorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [sendError])
+
   const search = async (e) => {
     e.preventDefault()
     setSearchError(null)
@@ -69,12 +95,17 @@ export default function HotelRooms({ slug, types }) {
     setSent(false)
     if (!checkIn || !checkOut) return setSearchError(t('errPickDates'))
     if (checkOut <= checkIn) return setSearchError(t('errDateOrder'))
+    const stayError = checkStay(checkIn, checkOut, guests)
+    if (stayError) return setSearchError(t(stayError))
     setSearching(true)
+    const seq = ++searchSeq.current
     try {
       const rows = await searchHotelRooms(slug, checkIn, checkOut, guests)
+      if (seq !== searchSeq.current) return
       setResults(rows)
       setSearched({ checkIn, checkOut, guests: Number(guests), nights })
     } catch {
+      if (seq !== searchSeq.current) return
       setSearchError(t('errQuote'))
     } finally {
       setSearching(false)
@@ -137,13 +168,13 @@ export default function HotelRooms({ slug, types }) {
         <form onSubmit={search} className="stay-stack" noValidate>
           <div className="stay-dates">
             <Field label={t('dateCheckIn')}>
-              <input className="stay-input" type="date" min={todayISO()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+              <input className="stay-input" type="date" min={todayISO()} value={checkIn} onChange={(e) => changeStay(setCheckIn)(e.target.value)} />
             </Field>
             <Field label={t('dateCheckOut')}>
-              <input className="stay-input" type="date" min={checkIn || todayISO()} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+              <input className="stay-input" type="date" min={checkIn || todayISO()} value={checkOut} onChange={(e) => changeStay(setCheckOut)(e.target.value)} />
             </Field>
             <Field label={t('guestsLabel')}>
-              <input className="stay-input" type="number" min={1} max={maxGuests} value={guests} onChange={(e) => setGuests(e.target.value)} />
+              <input className="stay-input" type="number" min={1} max={maxGuests} value={guests} onChange={(e) => changeStay(setGuests)(e.target.value)} />
             </Field>
           </div>
           {searchError && <Note kind="error">{searchError}</Note>}
@@ -215,13 +246,17 @@ export default function HotelRooms({ slug, types }) {
       </div>
 
       {chosen && !sent && (
-        <div className="stay-card">
+        <div className="stay-card" ref={requestRef}>
           <h2>{t('requestTitle')}</h2>
           <p className="stay-muted" style={{ margin: '-4px 0 16px', fontSize: 14 }}>
             <span translate="no">{chosen.room_type}</span> · {searched.checkIn} → {searched.checkOut} · {formatMoney(chosen.total)}
           </p>
           <form onSubmit={submit} className="stay-stack" noValidate>
-            {sendError && <Note kind="error">{sendError}</Note>}
+            {sendError && (
+              <div ref={sendErrorRef}>
+                <Note kind="error">{sendError}</Note>
+              </div>
+            )}
             <Field label={t('fieldName')} required>
               <input className="stay-input" value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder={t('placeholderName')} autoComplete="name" />
             </Field>

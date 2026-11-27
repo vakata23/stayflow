@@ -9,6 +9,9 @@
 [functions."process-outbox-scheduled"]
   schedule = "*/5 * * * *"
 
+[functions."ical-sync-scheduled"]
+  schedule = "*/30 * * * *"
+
 # API endpoint-ите трябва да се хванат ПРЕДИ SPA fallback-а —
 # правилата се обхождат отгоре надолу и първото съвпадение печели.
 [[redirects]]
@@ -218,6 +221,12 @@
   from = "/*"
   to = "/404.html"
   status = 404
+
+# Файловете в /assets имат отпечатък в името — браузърът може да ги пази дълго.
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 # Защитни заглавия. Пълна Content-Security-Policy не е включена нарочно: приложението зарежда Supabase, карти и
 # снимки от външни адреси и твърда политика без внимателна проверка би счупила страници. frame-ancestors е безопасна.

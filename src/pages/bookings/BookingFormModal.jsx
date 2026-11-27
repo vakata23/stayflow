@@ -36,8 +36,17 @@ const empty = {
 }
 
 export default function BookingFormModal({ open, onClose, onSaved, properties, initial, defaults }) {
-  const dlg = useDialogA11y(open, onClose)
+  // Клик встрани и Esc не затварят формата, ако в нея има незаписана промяна — за това е бутонът „Отказ“.
+  const dirty = useRef(false)
+  const closeIfClean = () => {
+    if (!dirty.current) onClose()
+  }
+  const dlg = useDialogA11y(open, closeIfClean)
   const [values, setValues] = useState(empty)
+  const [payments, setPayments] = useState(null)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const paymentDraft = useRef('')
+  const errorRef = useRef(null)
   const [settings, setSettings] = useState(DEFAULT_SETTINGS)
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -57,6 +66,10 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
   useEffect(() => {
     if (!open) return
     setError(null)
+    setPayments(null)
+    setConfirmDelete(false)
+    dirty.current = false
+    paymentDraft.current = ''
     // „Докоснато“ само ако резервацията вече има истинска стойност —
     // иначе (0 или липсва, типично за внесени през iCal платформени
     // резервации) оставяме автоматичното предложение да проработи,
@@ -167,14 +180,24 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, values.num_guests, nights, settings.tourist_tax, greek, climate?.total])
 
+  // грешката е най-горе във формата — довеждаме я на екрана, иначе изглежда, че бутонът не прави нищо
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'center' })
+  }, [error])
+
   if (!open) return null
 
-  const set = (key) => (e) => setValues((v) => ({ ...v, [key]: e.target.value }))
+  const set = (key) => (e) => {
+    dirty.current = true
+    setValues((v) => ({ ...v, [key]: e.target.value }))
+  }
   const setCommission = (e) => {
+    dirty.current = true
     commissionTouched.current = true
     setValues((v) => ({ ...v, commission: e.target.value }))
   }
   const setTouristTax = (e) => {
+    dirty.current = true
     touristTaxTouched.current = true
     setValues((v) => ({ ...v, tourist_tax: e.target.value }))
   }
@@ -195,6 +218,14 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
       return setError(
         `Имотът побира максимум ${property.max_guests} гости, а сте въвели ${values.num_guests}.`
       )
+    }
+
+    if (!Number.isInteger(Number(values.num_guests)) || Number(values.num_guests) < 1) {
+      return setError('Въведете брой гости (поне 1).')
+    }
+
+    if (paymentDraft.current !== '') {
+      return setError('Има написана сума за плащане, която не е добавена. Натиснете „Добави плащане“ или изчистете полето.')
     }
 
     if (greek) {
@@ -271,7 +302,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:p-8">
-      <div className="fixed inset-0 bg-ink/40" onClick={onClose} />
+      <div className="fixed inset-0 bg-ink/40" onClick={closeIfClean} />
 
       <div ref={dlg.ref} {...dlg.props} className="outline-none relative w-full max-w-2xl rounded-2xl border border-line bg-card shadow-xl">
         <header className="border-b border-line px-6 py-4">
@@ -281,7 +312,11 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
         </header>
 
         <form onSubmit={handleSubmit} className="space-y-5 px-6 py-5">
-          {error && <Alert>{error}</Alert>}
+          {error && (
+            <div ref={errorRef}>
+              <Alert>{error}</Alert>
+            </div>
+          )}
 
           <Field label="Имот" required>
             <Select value={values.property_id} onChange={set('property_id')}>
@@ -382,15 +417,56 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             <Textarea rows={3} value={values.notes} onChange={set('notes')} placeholder="Късно настаняване, домашен любимец…" />
           </Field>
 
-          {greek && <DeclarationSection booking={values} decl={decl} onChange={setDecl} />}
+          {greek && (
+            <DeclarationSection
+              booking={values}
+              decl={decl}
+              onChange={(next) => {
+                dirty.current = true
+                setDecl(next)
+              }}
+            />
+          )}
 
-          {isEdit && <PaymentsSection bookingId={initial.id} />}
-          {isEdit && initial.status !== 'cancelled' && <GuestShare booking={initial} />}
+          {isEdit && (
+            <PaymentsSection
+              bookingId={initial.id}
+              onChange={setPayments}
+              onDraft={(v) => {
+                paymentDraft.current = v
+                if (v !== '') dirty.current = true
+              }}
+            />
+          )}
+          {isEdit && initial.status !== 'cancelled' && <GuestShare booking={initial} payments={payments} />}
+
+          {confirmDelete && (
+            <div role="alertdialog" aria-label="Изтриване на резервация" className="rounded-xl border border-danger bg-danger-soft p-4 text-sm text-ink">
+              <p className="font-medium">
+                Изтриване на резервацията на <span translate="no">{initial.guest_name}</span> (
+                {formatDateBG(initial.check_in)} – {formatDateBG(initial.check_out)})?
+              </p>
+              <p className="mt-1">
+                {payments?.length
+                  ? `Заедно с нея се изтриват и плащанията по нея: ${payments.length}. Това не може да се върне.`
+                  : 'Това не може да се върне.'}{' '}
+                Ако искате да остане в историята, изберете статус „Отказана“.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button type="button" variant="danger" onClick={handleDelete} loading={deleting}>
+                  Изтрий завинаги
+                </Button>
+                <Button type="button" variant="secondary" onClick={() => setConfirmDelete(false)}>
+                  Не изтривай
+                </Button>
+              </div>
+            </div>
+          )}
 
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
             <div>
-              {isEdit && (
-                <Button type="button" variant="danger" onClick={handleDelete} loading={deleting}>
+              {isEdit && !confirmDelete && (
+                <Button type="button" variant="danger" onClick={() => setConfirmDelete(true)}>
                   Изтрий
                 </Button>
               )}

@@ -9,20 +9,42 @@ import {
   toISODate,
   todayISO,
   bookingCoversDay,
+  formatDateBG,
 } from '../lib/dates'
 import { SOURCE_STYLES, BOOKING_SOURCES } from '../lib/bookings'
 import { priceForDay } from '../lib/pricing'
 import { loadSeasonRows } from '../lib/seasons'
 import { loadHotelParentIds } from '../lib/hotel'
 import { seasonForDay } from '../lib/seasonLogic'
-import { PageHeader, Card, Select, Button, Alert, Spinner, EmptyState } from '../components/ui'
+import { PageHeader, Card, Select, Button, Alert, Spinner, EmptyState, Modal } from '../components/ui'
 import BookingFormModal from './bookings/BookingFormModal'
+
+// месецът и имотът се помнят, докато разделът е отворен — връщането в календара не ги нулира
+const VIEW_KEY = 'stayflow.calendarView'
+const readView = () => {
+  try {
+    const v = JSON.parse(sessionStorage.getItem(VIEW_KEY))
+    return Number.isInteger(v?.year) && Number.isInteger(v?.month) ? v : null
+  } catch {
+    return null
+  }
+}
 
 export default function Calendar() {
   const now = new Date()
-  const [year, setYear] = useState(now.getFullYear())
-  const [month, setMonth] = useState(now.getMonth())
-  const [propertyId, setPropertyId] = useState('all')
+  const [saved] = useState(readView)
+  const [year, setYear] = useState(saved?.year ?? now.getFullYear())
+  const [month, setMonth] = useState(saved?.month ?? now.getMonth())
+  const [propertyId, setPropertyId] = useState(saved?.propertyId ?? 'all')
+  const [dayOpen, setDayOpen] = useState(null) // ден, за който е отворен списъкът с резервации
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify({ year, month, propertyId }))
+    } catch {
+      /* без памет календарът просто тръгва от текущия месец */
+    }
+  }, [year, month, propertyId])
 
   const [properties, setProperties] = useState([])
   const [bookings, setBookings] = useState([])
@@ -124,13 +146,14 @@ export default function Calendar() {
   }
 
   const today = todayISO()
+  const dayList = dayOpen ? bookings.filter((b) => bookingCoversDay(b, dayOpen)) : []
 
   return (
     <div>
       <PageHeader
         icon={CalendarDays}
         title="Календар"
-        description="Заетост по дни. Кликнете на свободен ден, за да добавите резервация."
+        description="Заетост по дни. Свободен ден отваря нова резервация, а зает — списъка за деня."
         action={
           <Button onClick={() => openNewBooking(today)} disabled={properties.length === 0}>
             <Plus className="h-4 w-4" />
@@ -224,10 +247,10 @@ export default function Calendar() {
                     return (
                       <div
                         key={iso}
-                        className={`min-h-24 border-b border-r border-line p-1.5 transition-colors last:border-r-0 ${
+                        className={`min-h-24 cursor-pointer border-b border-r border-line p-1.5 transition-colors last:border-r-0 hover:bg-accent-soft/50 ${
                           inMonth ? 'bg-card' : 'bg-sunken/50'
-                        } ${dayBookings.length === 0 ? 'cursor-pointer hover:bg-accent-soft/50' : ''}`}
-                        onClick={() => dayBookings.length === 0 && openNewBooking(iso)}
+                        }`}
+                        onClick={() => (dayBookings.length === 0 ? openNewBooking(iso) : setDayOpen(iso))}
                       >
                         <div className="flex items-center justify-between">
                           {rule && inMonth ? (
@@ -275,9 +298,16 @@ export default function Calendar() {
                             )
                           })}
                           {dayBookings.length > 3 && (
-                            <p className="px-1.5 text-[10px] text-ink-muted">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setDayOpen(iso)
+                              }}
+                              className="block w-full rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-accent-ink underline"
+                            >
                               +{dayBookings.length - 3} още
-                            </p>
+                            </button>
                           )}
                         </div>
                       </div>
@@ -303,6 +333,43 @@ export default function Calendar() {
           </div>
         </div>
       )}
+
+      <Modal open={Boolean(dayOpen)} onClose={() => setDayOpen(null)} title="Резервации за деня" description={dayOpen ? formatDateBG(dayOpen) : ''}>
+        <ul className="divide-y divide-line rounded-lg border border-line">
+          {dayList.map((b) => (
+            <li key={b.id}>
+              <button
+                type="button"
+                className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-accent-soft/50"
+                onClick={() => {
+                  setDayOpen(null)
+                  openEditBooking(b)
+                }}
+              >
+                <span className={`h-8 w-1.5 shrink-0 rounded-full ${(SOURCE_STYLES[b.source] ?? SOURCE_STYLES.manual).bar}`} aria-hidden="true" />
+                <span className="min-w-0" translate="no">
+                  <span className="block font-medium text-ink">{b.guest_name}</span>
+                  <span className="block text-sm text-ink-muted">
+                    {propertyName(b.property_id)} · {formatDateBG(b.check_in)} – {formatDateBG(b.check_out)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        <Button
+          variant="secondary"
+          className="mt-4"
+          onClick={() => {
+            const iso = dayOpen
+            setDayOpen(null)
+            openNewBooking(iso)
+          }}
+        >
+          <Plus className="h-4 w-4" />
+          Нова резервация
+        </Button>
+      </Modal>
 
       <BookingFormModal
         open={modalOpen}

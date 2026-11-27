@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { RefreshCw, Copy, Check, Link2, Download } from 'lucide-react'
 import { supabase } from '../lib/supabase'
-import { parseIcs, detectSource, buildIcs } from '../lib/ical'
-import { findConflictingBooking, translateBookingError } from '../lib/bookings'
+import { parseIcs, buildIcs } from '../lib/ical'
+import { runIcalSync } from '../lib/icalSync'
+import { todayISO, formatDateBG } from '../lib/dates'
+import { translateBookingError } from '../lib/bookings'
 import { appOrigin, apiBase } from '../lib/appUrl'
 import { Card, Field, Input, Button, Alert } from './ui'
 
@@ -41,6 +43,7 @@ export default function IcalSync({ property, onBookingsChanged }) {
   const [syncing, setSyncing] = useState(false)
   const [message, setMessage] = useState(null)
   const [error, setError] = useState(null)
+  const [clashes, setClashes] = useState([]) // дати от външния календар, които вече са заети тук
 
   const exportUrl = `${appOrigin()}/api/ical?token=${property.ical_token}`
 
@@ -94,77 +97,49 @@ export default function IcalSync({ property, onBookingsChanged }) {
     setSyncing(true)
     setError(null)
     setMessage(null)
+    setClashes([])
 
     try {
-      const res = await fetch(`${apiBase()}/api/ical?url=${encodeURIComponent(url)}`)
+      const {
+        data: { session },
+      } = await supabase.auth.getSession()
+      const res = await fetch(`${apiBase()}/api/ical?url=${encodeURIComponent(url)}`, {
+        headers: { Authorization: `Bearer ${session?.access_token ?? ''}` },
+      })
       const text = await res.text()
       if (!res.ok) throw new Error(text)
 
-      const events = parseIcs(text)
-      if (events.length === 0) {
+      // автоматичната синхронизация чете записания адрес — помним този, от който току-що внесохме
+      if (url !== (property.ical_url ?? '')) {
+        const { error } = await supabase.from('properties').update({ ical_url: url }).eq('id', property.id)
+        if (error) throw error
+      }
+
+      const db = {
+        list: () =>
+          supabase
+            .from('bookings')
+            .select('id, external_uid, check_in, check_out, status, notes')
+            .eq('property_id', property.id)
+            .not('external_uid', 'is', null),
+        update: (id, patch) => supabase.from('bookings').update(patch).eq('id', id),
+        insert: (row) => supabase.from('bookings').insert(row),
+      }
+      const r = await runIcalSync(db, { propertyId: property.id, url, events: parseIcs(text), today: todayISO() })
+
+      setClashes(r.conflicts)
+      if (r.emptyFeed) setMessage('Календарът е празен. Нищо не е отменено — проверете адреса.')
+      else if (r.added + r.updated + r.cancelled + r.unchanged + r.conflicts.length === 0)
         setMessage('Календарът беше прочетен успешно, но не съдържа резервации.')
-        return
+      else {
+        const parts = [`Добавени: ${r.added}`]
+        if (r.updated) parts.push(`обновени: ${r.updated}`)
+        if (r.cancelled) parts.push(`отменени: ${r.cancelled}`)
+        if (r.unchanged) parts.push(`без промяна: ${r.unchanged}`)
+        setMessage(parts.join(' · '))
       }
 
-      // Кои външни събития вече са внесени?
-      const { data: existing } = await supabase
-        .from('bookings')
-        .select('external_uid')
-        .eq('property_id', property.id)
-        .not('external_uid', 'is', null)
-
-      const known = new Set((existing ?? []).map((b) => b.external_uid))
-      const source = detectSource(url)
-
-      let added = 0
-      let skipped = 0
-      let conflicts = 0
-
-      for (const ev of events) {
-        if (known.has(ev.uid)) {
-          skipped++
-          continue
-        }
-
-        // Външните календари често се застъпват с вече въведени ръчно
-        // резервации — тях ги прескачаме, вместо да чупим синхронизацията.
-        const conflict = await findConflictingBooking({
-          propertyId: property.id,
-          checkIn: ev.start,
-          checkOut: ev.end,
-        })
-        if (conflict) {
-          conflicts++
-          continue
-        }
-
-        const { error } = await supabase.from('bookings').insert({
-          property_id: property.id,
-          guest_name: ev.summary || 'Външна резервация',
-          check_in: ev.start,
-          check_out: ev.end,
-          num_guests: 1,
-          source,
-          status: 'confirmed',
-          external_uid: ev.uid,
-          notes: `Импортирана от ${url}`,
-        })
-
-        if (error) {
-          // Състезателна заявка или застъпване, хванато от базата.
-          if (error.code === '23P01' || error.code === '23505') conflicts++
-          else throw error
-        } else {
-          added++
-        }
-      }
-
-      const parts = [`Добавени: ${added}`]
-      if (skipped) parts.push(`вече синхронизирани: ${skipped}`)
-      if (conflicts) parts.push(`пропуснати заради застъпване: ${conflicts}`)
-      setMessage(parts.join(' · '))
-
-      if (added > 0) onBookingsChanged?.()
+      if (r.added + r.updated + r.cancelled > 0) onBookingsChanged?.()
     } catch (err) {
       setError(err.code ? translateBookingError(err) : 'Синхронизацията не успя: ' + err.message)
     } finally {
@@ -226,6 +201,16 @@ export default function IcalSync({ property, onBookingsChanged }) {
 
         {error && <Alert>{error}</Alert>}
         {message && <Alert kind="success">{message}</Alert>}
+        {clashes.length > 0 && (
+          <Alert kind="warning" title="Възможна двойна резервация">
+            Тези дати идват от външния календар, но вече са заети тук. Проверете ги:{' '}
+            <span translate="no">{clashes.map((c) => `${formatDateBG(c.start)} – ${formatDateBG(c.end)}`).join(', ')}</span>
+          </Alert>
+        )}
+        <p className="text-xs text-ink-muted">
+          След записване на адреса календарът се внася и сам на всеки 30 минути: добавят се новите резервации, местят се
+          преместените и се отменят изчезналите бъдещи.
+        </p>
       </div>
     </Card>
   )

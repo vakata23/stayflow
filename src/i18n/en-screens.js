@@ -98,7 +98,6 @@ export default Object.fromEntries([
   ["Изтрий плащането", "Delete payment"], ["Вид", "Kind"], ["Метод", "Method"], ["Добави плащане", "Add payment"],
   // календар
   ["Неуспешно зареждане на резервациите:", "Failed to load the bookings:"],
-  ["Заетост по дни. Кликнете на свободен ден, за да добавите резервация.", "Occupancy by day. Click a free day to add a booking."],
   ["Първо добавете имот", "Add a property first"],
   ["Календарът показва заетостта на вашите имоти. Добавете поне един, за да започнете.", "The calendar shows the occupancy of your properties. Add at least one to get started."],
   ["Предишен месец", "Previous month"], ["Следващ месец", "Next month"], ["Днес", "Today"], ["още", "more"],

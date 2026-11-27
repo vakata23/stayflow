@@ -64,7 +64,7 @@ export function buildChecklist(facts) {
     {
       key: 'ical',
       title: 'Свържете календара от Airbnb или Booking',
-      hint: 'Резервациите от платформите идват сами и няма двойни резервации.',
+      hint: 'Резервациите от платформите се внасят сами на всеки 30 минути.',
       cta: 'Свържи календар',
       to: target(synced),
       done: has && props.some(synced),

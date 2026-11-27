@@ -13,6 +13,7 @@ import {
   AlertCircle,
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
+import { LANGUAGES, useStayLang, useDocumentLang } from '../stay/i18n'
 
 function CopyRow({ label, value, mono }) {
   const [copied, setCopied] = useState(false)
@@ -62,6 +63,8 @@ function Section({ icon: Icon, title, children }) {
 
 export default function GuestCard() {
   const { id } = useParams()
+  const { t, lang, setLang, htmlLang } = useStayLang()
+  useDocumentLang()
   const justPaid = new URLSearchParams(useLocation().search).get('paid') === '1' // Stripe връща госта тук след плащане
   const [card, setCard] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -102,10 +105,8 @@ export default function GuestCard() {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-sunken">
             <AlertCircle className="h-6 w-6 text-ink-muted" />
           </div>
-          <h1 className="mt-4 text-lg font-bold">Страницата не е намерена</h1>
-          <p className="mt-1 text-sm text-ink-soft">
-            Линкът може да е грешен или вече да не е активен. Проверете при вашия домакин.
-          </p>
+          <h1 className="mt-4 text-lg font-bold">{t('gc.notFound')}</h1>
+          <p className="mt-1 text-sm text-ink-soft">{t('gc.notFoundText')}</p>
         </div>
       </div>
     )
@@ -117,7 +118,8 @@ export default function GuestCard() {
     : null
 
   return (
-    <div className="min-h-screen bg-sunken pb-12">
+    // езикът на тази страница е на госта (6 езика) — преводачът на приложението не я пипа
+    <div className="min-h-screen bg-sunken pb-12" translate="no" lang={htmlLang}>
       {/* Hero */}
       <div className="relative h-56 bg-accent-hover">
         {card.cover_image_url && (
@@ -142,33 +144,47 @@ export default function GuestCard() {
       </div>
 
       <div className="mx-auto max-w-md space-y-6 px-5 pt-6">
+        <div className="flex justify-end">
+          <select
+            value={lang}
+            onChange={(e) => setLang(e.target.value)}
+            aria-label={t('language')}
+            className="min-h-11 rounded-lg border border-line-strong bg-card px-3 text-sm text-ink"
+          >
+            {LANGUAGES.map((l) => (
+              <option key={l.code} value={l.code} lang={l.html}>
+                {l.name}
+              </option>
+            ))}
+          </select>
+        </div>
         {justPaid && (
           // Само подсказка: адресът може да се отвори и без плащане, затова не твърдим, че парите са получени.
           <div role="status" className="rounded-xl bg-success-soft px-4 py-3 text-center text-sm font-medium text-success-ink">
-            Благодарим за плащането! Домакинът ще го види до минута.
+            {t('gc.paid')}
           </div>
         )}
         <div className="rounded-xl bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-ink">
-          Добре дошли! Тук е всичко необходимо за престоя ви.
+          {t('gc.welcome')}
         </div>
 
         {(card.wifi_name || card.wifi_password) && (
           <Section icon={Wifi} title="WiFi">
             <div className="space-y-2">
-              <CopyRow label="Мрежа" value={card.wifi_name} />
-              <CopyRow label="Парола" value={card.wifi_password} mono />
+              <CopyRow label={t('gc.network')} value={card.wifi_name} />
+              <CopyRow label={t('gc.password')} value={card.wifi_password} mono />
             </div>
           </Section>
         )}
 
         {card.access_code && (
-          <Section icon={KeyRound} title="Достъп">
-            <CopyRow label="Код за достъп" value={card.access_code} mono />
+          <Section icon={KeyRound} title={t('gc.access')}>
+            <CopyRow label={t('gc.code')} value={card.access_code} mono />
           </Section>
         )}
 
         {mapsUrl && (
-          <Section icon={MapPin} title="Локация">
+          <Section icon={MapPin} title={t('gc.location')}>
             <a
               href={mapsUrl}
               target="_blank"
@@ -177,7 +193,7 @@ export default function GuestCard() {
             >
               <div>
                 <p className="text-base font-semibold text-ink">{fullAddress}</p>
-                <p className="mt-0.5 text-xs text-accent">Отвори в Google Maps →</p>
+                <p className="mt-0.5 text-xs text-accent">{t('gc.maps')} →</p>
               </div>
               <MapPin className="h-5 w-5 shrink-0 text-ink-muted" />
             </a>
@@ -185,7 +201,7 @@ export default function GuestCard() {
         )}
 
         {card.house_rules && (
-          <Section icon={ScrollText} title="Правила на къщата">
+          <Section icon={ScrollText} title={t('gc.rules')}>
             <div className="rounded-xl bg-card p-4 shadow-sm ring-1 ring-line">
               <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft">
                 {card.house_rules}
@@ -194,18 +210,18 @@ export default function GuestCard() {
           </Section>
         )}
 
-        <Section icon={LogOut} title="При напускане">
+        <Section icon={LogOut} title={t('gc.leaving')}>
           <div className="rounded-xl bg-card p-4 text-sm leading-relaxed text-ink-soft shadow-sm ring-1 ring-line">
             <ul className="space-y-1.5">
-              <li>• Оставете ключовете на договореното място.</li>
-              <li>• Затворете прозорците и заключете вратата.</li>
-              <li>• Изхвърлете боклука в контейнерите отвън.</li>
+              <li>• {t('gc.leave1')}</li>
+              <li>• {t('gc.leave2')}</li>
+              <li>• {t('gc.leave3')}</li>
             </ul>
           </div>
         </Section>
 
         {card.contact_phone && (
-          <Section icon={Phone} title="Контакт при спешен случай">
+          <Section icon={Phone} title={t('gc.contact')}>
             <a
               href={`tel:${card.contact_phone}`}
               className="flex items-center justify-between rounded-xl bg-card px-4 py-3 shadow-sm ring-1 ring-line active:bg-sunken"
@@ -223,7 +239,7 @@ export default function GuestCard() {
 
         <div className="flex items-center justify-center gap-1.5 pt-2 text-xs text-ink-muted">
           <img src="/brand/logo-mark.png" alt="" width="440" height="242" className="h-4 w-auto" />
-          Изготвено със StayFlow
+          StayFlow
         </div>
       </div>
     </div>

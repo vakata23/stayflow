@@ -5,13 +5,23 @@
  * хваща и го записва в outbox.last_error.
  */
 
+/** Имената и съобщенията идват от непознати хора: в HTML влизат само като обикновен текст. */
+export const escapeHtml = (value) => String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** Един ред, без управляващи знаци и с ограничена дължина — за стойности, въведени от гост или собственик. */
+export const oneLine = (value, max = 120) =>
+  String(value ?? '')
+    .replace(/[\u0000-\u001f\u007f\u2028\u2029]+/g, ' ')
+    .trim()
+    .slice(0, max)
+
 export async function sendTelegram({ token, chatId, text }) {
   if (!token) throw new Error('TELEGRAM_BOT_TOKEN не е конфигуриран.')
 
   const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' }),
+    body: JSON.stringify({ chat_id: chatId, text: escapeHtml(text).replace(/&quot;/g, '"'), parse_mode: 'HTML' }),
   })
   const data = await res.json().catch(() => null)
   if (!res.ok || !data?.ok) {
@@ -51,17 +61,18 @@ export function formatNotification(event, payload, appUrl) {
       (new Date(payload.check_out) - new Date(payload.check_in)) / 86400000
     )
     const total = payload.quoted_total != null ? `${Number(payload.quoted_total).toFixed(2)} €` : '—'
+    const property = oneLine(payload.property_name)
     const lines = [
-      `Нова заявка за резервация — ${payload.property_name || 'имот'}`,
+      `Нова заявка за резервация — ${property || 'имот'}`,
       '',
-      `Гост: ${payload.guest_name}`,
+      `Гост: ${oneLine(payload.guest_name)}`,
       `Дати: ${payload.check_in} → ${payload.check_out} (${nights} нощувки)`,
       `Гости: ${payload.num_guests}`,
       `Сума: ${total}`,
       '',
       `Прегледайте и отговорете: ${appUrl}/booking-requests`,
     ]
-    return { subject: `Нова заявка — ${payload.property_name || 'StayFlow'}`, text: lines.join('\n') }
+    return { subject: `Нова заявка — ${property || 'StayFlow'}`, text: lines.join('\n') }
   }
 
   return { subject: 'StayFlow — известие', text: JSON.stringify(payload) }

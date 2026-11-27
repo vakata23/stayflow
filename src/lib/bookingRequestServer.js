@@ -17,7 +17,11 @@ import { processQueuedOutbox } from './outboxProcessor.js'
 
 const SLUG_RE = /^[a-z0-9-]{2,40}$/
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/
-const PHONE_RE = /^[\d+\s]+$/
+// след махане на интервали, тирета, точки, скоби и наклонени черти: по избор „+“ и 8–15 цифри
+const PHONE_RE = /^\+?\d{8,15}$/
+const PHONE_SEPARATORS = /[\s().\/-]+/g
+/** Най-дългият престой, за който се приемат цена и заявка. */
+export const MAX_NIGHTS = 365
 const MAX_REQUESTS_PER_IP_PER_HOUR = 5
 
 function clampStr(value, maxLen) {
@@ -32,10 +36,9 @@ export function isValidEmail(value) {
   return /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(value)
 }
 
-/** Само цифри, интервали и +, поне 8 цифри — ползва се и от клиента, и тук. */
+/** „0888-123-456“ и „(+30) 697 123 4567“ са валидни; букви — не. Ползва се и от клиента, и тук. */
 export function isValidPhone(value) {
-  if (!PHONE_RE.test(value)) return false
-  return (value.match(/\d/g) || []).length >= 8
+  return PHONE_RE.test(String(value ?? '').replace(PHONE_SEPARATORS, ''))
 }
 
 async function supaFetch(path, { supabaseUrl, serviceKey, method = 'GET', body, extraHeaders }) {
@@ -93,7 +96,10 @@ export async function handleBookingRequest({
   if (!DATE_RE.test(checkIn) || !DATE_RE.test(checkOut) || checkOut <= checkIn) {
     return { status: 400, body: { ok: false, error: 'Невалидни дати.' } }
   }
-  if (!Number.isFinite(numGuests) || numGuests < 1 || numGuests > 50) {
+  if ((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000 > MAX_NIGHTS) {
+    return { status: 400, body: { ok: false, error: 'Престоят е твърде дълъг.' } }
+  }
+  if (!Number.isInteger(numGuests) || numGuests < 1 || numGuests > 50) {
     return { status: 400, body: { ok: false, error: 'Невалиден брой гости.' } }
   }
   if (!guestName) {
@@ -106,7 +112,7 @@ export async function handleBookingRequest({
     return { status: 400, body: { ok: false, error: 'Невалиден имейл адрес.' } }
   }
   if (guestPhone && !isValidPhone(guestPhone)) {
-    return { status: 400, body: { ok: false, error: 'Невалиден телефонен номер (само цифри, интервали и +, поне 8 цифри).' } }
+    return { status: 400, body: { ok: false, error: 'Невалиден телефонен номер (поне 8 цифри).' } }
   }
 
   // Лимит на заявките — най-много няколко на час от един и същ адрес.

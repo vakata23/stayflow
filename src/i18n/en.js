@@ -6,6 +6,7 @@ import screens from './en-screens.js'
 import greece from './greece.js'
 import hotel from './hotel.js'
 import payments from './payments.js'
+import fixes from './fixes.js'
 
 export default {
   ...properties,
@@ -13,6 +14,7 @@ export default {
   ...greece.en,
   ...hotel.en,
   ...payments.en,
+  ...fixes.en,
   // вход
   "Вход": "Sign in",
   "Влезте в акаунта си, за да управлявате имотите си.": "Sign in to your account to manage your properties.",
@@ -168,7 +170,7 @@ export default {
   "Линк, който пращате на гостите — резервират директно, без комисиона.": "A link you send to guests — they book directly, with no commission.",
   "Настрой страницата": "Set up the page",
   "Свържете календара от Airbnb или Booking": "Connect your Airbnb or Booking calendar",
-  "Резервациите от платформите идват сами и няма двойни резервации.": "Platform bookings arrive on their own and there are no double bookings.",
+  "Резервациите от платформите се внасят сами на всеки 30 минути.": "Platform bookings are imported automatically every 30 minutes.",
   "Свържи календар": "Connect calendar",
   "Добавете първата резервация": "Add your first booking",
   "Ръчно — за гост, дошъл по телефон или Viber.": "Manually — for a guest who came by phone or Viber.",

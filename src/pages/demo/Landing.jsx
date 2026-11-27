@@ -80,7 +80,7 @@ export default function Landing({ title, description }) {
         <section className="stay-wrap demo-hero lp-hero" ref={heroRef}>
           <div className="demo-hero__text">
             <p className="demo-eyebrow">За имоти под наем</p>
-            <h1>Резервациите от Airbnb и Booking на едно място — без двойни резервации</h1>
+            <h1>Резервациите от Airbnb и Booking на едно място</h1>
             <p>
               StayFlow събира в един календар резервациите от Airbnb, Booking и директните от гостите и смята колко печелите след комисионите.
               На български, от телефона ви.

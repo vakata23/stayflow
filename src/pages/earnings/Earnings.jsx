@@ -26,6 +26,7 @@ import { appLocale } from '../../i18n/appLang'
 import { formatDate } from '../../lib/localeDates'
 import { formatMoney } from '../../lib/money'
 import { incompleteBookingsFilter } from '../../lib/bookings'
+import { pickUnpaid } from '../../lib/attentionLogic'
 import {
   PERIODS,
   getPeriodRange,
@@ -158,7 +159,7 @@ export default function Earnings() {
       supabase.rpc('earnings_by_property', { p_from: from, p_to: to }),
       supabase
         .from('booking_balances')
-        .select('booking_id, property_id, guest_name, check_in, check_out, status, due, paid, outstanding')
+        .select('booking_id, property_id, guest_name, check_in, check_out, status, source, due, paid, outstanding')
         .gt('outstanding', 0)
         .order('check_in', { ascending: true }),
       incompleteBookingsFilter(supabase.from('bookings').select('id', { count: 'exact', head: true })),
@@ -178,7 +179,8 @@ export default function Earnings() {
     setSummary(aggregateEarningsRows(periodRes.data ?? []))
     setChartRows(chartRes.data ?? [])
     setPropertyRows(byPropertyRes.data ?? [])
-    setUnpaid(balancesRes.data ?? [])
+    // същото правило като на таблото: без отказани, без Airbnb/Booking (плащат сами) и без още ненастанени
+    setUnpaid(pickUnpaid(balancesRes.data ?? [], todayISO(), '0000-01-01'))
     setIncompleteCount(incompleteRes.count ?? 0)
     setLoading(false)
   }, [from, to])

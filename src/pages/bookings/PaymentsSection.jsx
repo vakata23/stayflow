@@ -6,7 +6,8 @@ import { formatMoney } from '../../lib/money'
 import { PAYMENT_KINDS, PAYMENT_METHODS, paymentKindLabel, paymentMethodLabel } from '../../lib/bookings'
 import { Field, Input, Select, Button, Alert, Spinner } from '../../components/ui'
 
-export default function PaymentsSection({ bookingId }) {
+/** onChange(плащанията) — за остатъка в „Прати на госта“; onDraft(сума) — написана, но недобавена сума. */
+export default function PaymentsSection({ bookingId, onChange, onDraft }) {
   const [payments, setPayments] = useState([])
   const [balance, setBalance] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -15,6 +16,7 @@ export default function PaymentsSection({ bookingId }) {
 
   const [kind, setKind] = useState('deposit')
   const [amount, setAmount] = useState('')
+  const [confirmId, setConfirmId] = useState(null) // плащане, чието изтриване чака потвърждение
   const [method, setMethod] = useState('bank')
 
   const load = useCallback(async () => {
@@ -29,6 +31,7 @@ export default function PaymentsSection({ bookingId }) {
     ])
     if (paymentsRes.error) setError('Неуспешно зареждане на плащанията: ' + paymentsRes.error.message)
     setPayments(paymentsRes.data ?? [])
+    if (!paymentsRes.error) onChange?.(paymentsRes.data ?? [])
     setBalance(balanceRes.data ?? null)
     setLoading(false)
   }, [bookingId])
@@ -36,6 +39,10 @@ export default function PaymentsSection({ bookingId }) {
   useEffect(() => {
     load()
   }, [load])
+
+  useEffect(() => {
+    onDraft?.(amount)
+  }, [amount])
 
   // Полетата тук седят вложени в <form> на резервацията. Enter там иначе
   // би „изтекъл“ нагоре и би подал цялата форма (и затворил модала) —
@@ -67,6 +74,7 @@ export default function PaymentsSection({ bookingId }) {
   }
 
   const handleDelete = async (id) => {
+    setConfirmId(null)
     const { error } = await supabase.from('payments').delete().eq('id', id)
     if (error) return setError('Неуспешно изтриване: ' + error.message)
     load()
@@ -124,14 +132,25 @@ export default function PaymentsSection({ bookingId }) {
                       {p.kind === 'refund' ? '−' : ''}
                       {formatMoney(p.amount)}
                     </span>
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(p.id)}
-                      className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
-                      aria-label="Изтрий плащането"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {confirmId === p.id ? (
+                      <>
+                        <button type="button" className="btn btn-danger btn-sm" onClick={() => handleDelete(p.id)}>
+                          Изтрий плащането
+                        </button>
+                        <button type="button" className="btn btn-secondary btn-sm" onClick={() => setConfirmId(null)}>
+                          Не
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmId(p.id)}
+                        className="rounded p-1 text-ink-muted hover:bg-danger-soft hover:text-danger"
+                        aria-label="Изтрий плащането"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 </li>
               ))}

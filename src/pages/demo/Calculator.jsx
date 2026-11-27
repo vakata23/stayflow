@@ -15,7 +15,7 @@ export default function Calculator() {
     <div className="lp-calc">
       <div className="lp-calc__in">
         <div className="lp-field">
-          <label htmlFor="calc-nights">Заети нощувки на месец</label>
+          <label htmlFor="calc-nights">Заети нощувки на месец (всички имоти заедно)</label>
           <input id="calc-nights" inputMode="numeric" value={nights} onChange={(e) => setNights(e.target.value)} />
         </div>
         <div className="lp-field">
@@ -37,11 +37,11 @@ export default function Calculator() {
             <p className="lp-calc__big">{fmt(res.month)} € на месец</p>
             <p className="lp-calc__year">≈ {fmt(res.year)} € на година</p>
             <p className="lp-calc__note">
-              Всяка резервация, която дойде директно, оставя тази комисиона у вас. За сравнение: {PLANS.start.name} струва {PLANS.start.monthly} € на месец.
+              Всяка резервация, която дойде директно, оставя тази комисиона у вас. За сравнение: страницата за директни заявки е в пакет {PLANS.pro.name} — {PLANS.pro.monthly} € на месец.
             </p>
           </>
         ) : (
-          <p>Въведете нощувки (0–31), цена и комисиона (0–40%), за да видите сметката.</p>
+          <p>Въведете нощувки (0–930), цена и комисиона (0–40%), за да видите сметката.</p>
         )}
       </div>
     </div>

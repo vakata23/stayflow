@@ -12,10 +12,12 @@ import { Alert, Textarea } from '../../components/ui'
  * „Прати на госта“ — в редакцията на запазена резервация: готово съобщение за Viber/WhatsApp (дати, остатък, линк към картата
  * на госта с адрес, Wi-Fi и код) и PDF „Потвърждение“. Платеното и остатъкът идват от плащанията по резервацията.
  */
-export default function GuestShare({ booking }) {
+export default function GuestShare({ booking, payments: current = null }) {
   const { profile } = useAuth()
   const [property, setProperty] = useState(null)
-  const [payments, setPayments] = useState([])
+  const [loaded, setPayments] = useState([])
+  // плащанията от секцията „Плащания“ (обновяват се веднага при добавяне/триене); дотогава — заредените тук
+  const payments = current ?? loaded
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(null)
   const [copied, setCopied] = useState(false)
@@ -40,6 +42,12 @@ export default function GuestShare({ booking }) {
 
   const owner = guestFacingContact(profile)
   const totals = useMemo(() => guestTotals(booking, payments), [booking, payments])
+  // ново или изтрито плащане: старият линк вече е за грешна сума
+  const paidNow = totals.paid
+  useEffect(() => {
+    setPayLink(null)
+    setPayError(null)
+  }, [paidNow])
   const balance = totals.balance
   const canPayByCard = !totals.viaPlatform && balance != null && balance > 0 && booking.status !== 'cancelled'
   const text = useMemo(

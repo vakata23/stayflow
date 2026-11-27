@@ -18,6 +18,7 @@ function icalDevPlugin(env) {
         const result = await handleIcalRequest({
           token: query.get('token'),
           url: query.get('url'),
+          authToken: (req.headers.authorization || '').replace(/^Bearer\s+/i, ''),
           supabaseUrl: env.VITE_SUPABASE_URL,
           supabaseKey: env.VITE_SUPABASE_ANON_KEY,
         })
@@ -202,7 +203,7 @@ export default defineConfig(({ mode }) => {
           // Onest (~78 KB) и на заглавията Literata (~90 KB), за да не мига текстът офлайн. Шрифтът за фактурите
           // (Roboto, 515KB) се тегли при нужда — не бива да тежи в SW.
           globPatterns: ['**/*.{js,css,html,png,svg,ico}', 'fonts/onest-*.woff2', 'fonts/literata-*.woff2'],
-          globIgnores: ['**/fonts/Roboto*', '404.html', 'og-default.png'], // 404 и картинката за споделяне са за сървъра/търсачките, не за офлайн
+          globIgnores: ['**/fonts/Roboto*', '404.html', 'og-default.png', '**/jspdf*', '**/html2canvas*', '**/index.es-*', '**/purify.es-*'], // 404 и картинката за споделяне са за сървъра/търсачките, не за офлайн
           // Новата версия поема веднага (не чака да се затворят всички раздели) — виж src/pwa.js.
           skipWaiting: true,
           clientsClaim: true,

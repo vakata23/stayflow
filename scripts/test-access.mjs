@@ -94,7 +94,8 @@ ok(requestErrorMessage('boom').length > 10, 'непозната грешка →
 /* калкулатор */
 eq(commissionCost({ nights: 18, price: 70, percent: 15 }), { month: 189, year: 2268 }, '18 нощи × 70 € × 15% = 189 € / 2268 €')
 eq(commissionCost({ nights: 0, price: 70, percent: 15 }), { month: 0, year: 0 }, '0 нощи')
-eq(commissionCost({ nights: 32, price: 70, percent: 15 }), null, 'над 31 нощи → невалидно')
+eq(commissionCost({ nights: 931, price: 70, percent: 15 }), null, 'над 930 нощи (30 имота) → невалидно')
+eq(commissionCost({ nights: 40, price: 70, percent: 15 }), { month: 420, year: 5040 }, '40 нощи на няколко имота се смятат')
 eq(commissionCost({ nights: 10, price: -1, percent: 15 }), null, 'отрицателна цена')
 eq(commissionCost({ nights: 10, price: 70, percent: 41 }), null, 'комисиона над 40%')
 eq(commissionCost({ nights: 'x', price: 70, percent: 15 }), null, 'не е число')

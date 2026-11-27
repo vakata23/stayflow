@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { registryLabel } from '../../lib/declarationLogic'
 import { Link } from 'react-router-dom'
 import {
@@ -48,6 +48,7 @@ import { describeOffer } from './packagesText'
 import PhotoMosaic from './PhotoMosaic'
 import Lightbox from './Lightbox'
 import AvailabilityCalendar from './AvailabilityCalendar'
+import { checkStay } from './stayRules'
 import HotelRooms from './HotelRooms'
 import LocationMap from '../../components/LocationMap'
 import LegalLinks from '../../components/LegalLinks'
@@ -178,6 +179,27 @@ export default function ListingView({ property, reviews, seasons = [], packages 
   const [sendError, setSendError] = useState(null)
   const [sent, setSent] = useState(false)
 
+  // Всяка промяна на дати или гости прави старата цена невалидна: скрива се (заедно с формата за заявка),
+  // а закъснял отговор за старите дати се пренебрегва.
+  const quoteSeq = useRef(0)
+  const changeStay = (set) => (value) => {
+    quoteSeq.current += 1
+    set(value)
+    setQuote(null)
+    setQuoting(false)
+    setQuoteError(null)
+    setSendError(null)
+    setSent(false)
+  }
+  const pickDates = (from, to) => {
+    changeStay(setCheckIn)(from)
+    setCheckOut(to)
+  }
+  const sendErrorRef = useRef(null)
+  useEffect(() => {
+    if (sendError) sendErrorRef.current?.scrollIntoView({ block: 'nearest' })
+  }, [sendError])
+
   const [headWatch, headVisible] = useInView({ threshold: 0.15 })
   const [quoteWatch, quoteVisible] = useInView({ threshold: 0.1 })
 
@@ -189,6 +211,8 @@ export default function ListingView({ property, reviews, seasons = [], packages 
 
     if (!checkIn || !checkOut) return setQuoteError(t('errPickDates'))
     if (checkOut <= checkIn) return setQuoteError(t('errDateOrder'))
+    const stayError = checkStay(checkIn, checkOut, guests)
+    if (stayError) return setQuoteError(t(stayError))
 
     // Демо (/demo): цената се смята на място, без база данни
     if (demo) {
@@ -197,12 +221,14 @@ export default function ListingView({ property, reviews, seasons = [], packages 
     }
 
     setQuoting(true)
+    const seq = ++quoteSeq.current
     const { data, error } = await supabase.rpc('quote_stay', {
       p_slug: slug,
       p_check_in: checkIn,
       p_check_out: checkOut,
       p_guests: Number(guests),
     })
+    if (seq !== quoteSeq.current) return
     setQuoting(false)
 
     if (error || !data || data.length === 0) {
@@ -345,10 +371,11 @@ export default function ListingView({ property, reviews, seasons = [], packages 
   // В рамка на чужд сайт: казваме на сайта колко е висока страницата, за да нагласи рамката
   useEffect(() => {
     if (!embed || typeof window === 'undefined' || window.parent === window) return
-    const send = () => window.parent.postMessage({ type: 'stayflow-height', height: document.documentElement.scrollHeight }, '*')
+    const root = document.querySelector('.stay--embed') ?? document.body
+    const send = () => window.parent.postMessage({ type: 'stayflow-height', height: Math.ceil(root.getBoundingClientRect().height) }, '*')
     send()
     const ro = new ResizeObserver(send)
-    ro.observe(document.body)
+    ro.observe(root)
     return () => ro.disconnect()
   }, [embed])
 
@@ -500,7 +527,12 @@ export default function ListingView({ property, reviews, seasons = [], packages 
           {/* Наличност */}
           <section className="stay-sec stay-sec--keep" style={{ order: 5 }}>
             <h2 className="stay-h2">{t('availability')}</h2>
-            <AvailabilityCalendar loadBusy={loadBusy} />
+            <AvailabilityCalendar
+              loadBusy={loadBusy}
+              checkIn={checkIn}
+              checkOut={checkOut}
+              onPick={preview || hotelTypes.length > 0 ? null : pickDates}
+            />
           </section>
 
           {/* Цени по сезон — само ако собственикът е задал сезони */}
@@ -663,13 +695,13 @@ export default function ListingView({ property, reviews, seasons = [], packages 
                 <form onSubmit={handleQuote} className="stay-stack" noValidate>
                   <div className="stay-dates">
                     <Field label={t('dateCheckIn')}>
-                      <input className="stay-input" type="date" min={todayISO()} value={checkIn} onChange={(e) => setCheckIn(e.target.value)} />
+                      <input className="stay-input" type="date" min={todayISO()} value={checkIn} onChange={(e) => changeStay(setCheckIn)(e.target.value)} />
                     </Field>
                     <Field label={t('dateCheckOut')}>
-                      <input className="stay-input" type="date" min={checkIn || todayISO()} value={checkOut} onChange={(e) => setCheckOut(e.target.value)} />
+                      <input className="stay-input" type="date" min={checkIn || todayISO()} value={checkOut} onChange={(e) => changeStay(setCheckOut)(e.target.value)} />
                     </Field>
                     <Field label={t('guestsLabel')}>
-                      <input className="stay-input" type="number" min={1} max={property.max_guests} value={guests} onChange={(e) => setGuests(e.target.value)} />
+                      <input className="stay-input" type="number" min={1} max={property.max_guests} value={guests} onChange={(e) => changeStay(setGuests)(e.target.value)} />
                     </Field>
                   </div>
                   {quoteError && <Note kind="error">{quoteError}</Note>}
@@ -681,7 +713,7 @@ export default function ListingView({ property, reviews, seasons = [], packages 
                 </form>
 
                 {quote && (
-                  <div className="stay-quote">
+                  <div className="stay-quote" aria-live="polite">
                     {!quote.is_available ? (
                       <Note kind="error">{t('quoteTaken')}</Note>
                     ) : !quote.fits_guests ? (
@@ -734,7 +766,11 @@ export default function ListingView({ property, reviews, seasons = [], packages 
                     {t('requestNote')}
                   </p>
                   <form onSubmit={handleSubmitRequest} className="stay-stack" noValidate>
-                    {sendError && <Note kind="error">{sendError}</Note>}
+                    {sendError && (
+                      <div ref={sendErrorRef}>
+                        <Note kind="error">{sendError}</Note>
+                      </div>
+                    )}
                     <Field label={t('fieldName')} required>
                       <input className="stay-input" value={guestName} onChange={(e) => setGuestName(e.target.value)} placeholder={t('placeholderName')} autoComplete="name" />
                     </Field>

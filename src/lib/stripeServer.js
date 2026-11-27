@@ -41,7 +41,8 @@ export function planPayment({ booking, depositPct, payments = [], kind }) {
   let want = left
   if (kind === 'deposit') {
     const pct = Number.isFinite(Number(depositPct)) && Number(depositPct) > 0 ? Math.min(100, Number(depositPct)) : 30
-    want = Math.min(left, Math.max(0, Math.round((total * pct) / 100) - paid))
+    // процентът е от цената на престоя, без туристическата такса — както капарото в страницата за гости (quote_stay)
+    want = Math.min(left, Math.max(0, Math.round((cents(booking.total_price) * pct) / 100) - paid))
   }
   if (want < MIN_CENTS) return { ok: false, reason: 'nothing_due' }
   return { ok: true, kind, cents: want }

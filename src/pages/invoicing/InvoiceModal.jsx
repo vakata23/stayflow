@@ -22,6 +22,24 @@ export default function InvoiceModal({ open, onClose, onSaved, bookings, propert
 
   const [error, setError] = useState(null)
   const [saving, setSaving] = useState(false)
+  // вече издадени фактури за избраната резервация — предупреждаваме, преди да се издаде втора
+  const [issued, setIssued] = useState([])
+
+  useEffect(() => {
+    setIssued([])
+    if (!bookingId) return
+    let off = false
+    supabase
+      .from('invoices')
+      .select('invoice_number')
+      .eq('booking_id', bookingId)
+      .then(({ data }) => {
+        if (!off) setIssued((data ?? []).map((r) => r.invoice_number))
+      })
+    return () => {
+      off = true
+    }
+  }, [bookingId])
 
   useEffect(() => {
     if (!open) return
@@ -142,6 +160,13 @@ export default function InvoiceModal({ open, onClose, onSaved, bookings, propert
               })}
             </Select>
           </Field>
+
+          {issued.length > 0 && (
+            <Alert kind="warning">
+              За тази резервация вече има издадена фактура: <span translate="no">{issued.join(', ')}</span>. Нова ще бъде втора за същия
+              престой.
+            </Alert>
+          )}
 
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Номер на фактура">

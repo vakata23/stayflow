@@ -6,6 +6,7 @@ export default async (request) => {
   const result = await handleIcalRequest({
     token: url.searchParams.get('token'),
     url: url.searchParams.get('url'),
+    authToken: (request.headers.get('authorization') || '').replace(/^Bearer\s+/i, ''),
     supabaseUrl: process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL,
     supabaseKey: process.env.VITE_SUPABASE_ANON_KEY || process.env.SUPABASE_ANON_KEY,
   })

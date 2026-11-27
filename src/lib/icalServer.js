@@ -6,8 +6,7 @@
  * Затова тук няма нито браузър-, нито Netlify-специфичен код.
  */
 import { buildIcs } from './ical.js'
-
-const ALLOWED_IMPORT_PROTOCOLS = ['http:', 'https:']
+import { fetchCalendar } from './safeCalendarFetch.js'
 
 /**
  * Публичен iCal експорт: връща заетите периоди за имот по таен токен.
@@ -60,57 +59,36 @@ async function handleFeed({ token, supabaseUrl, supabaseKey }) {
   }
 }
 
+const text = (status, body) => ({ status, contentType: 'text/plain; charset=utf-8', body })
+
+/** Влязъл ли е повикващият (Authorization: Bearer <access_token>). */
+async function isSignedIn({ authToken, supabaseUrl, supabaseKey }) {
+  if (!authToken || !supabaseUrl || !supabaseKey) return false
+  const res = await fetch(`${supabaseUrl}/auth/v1/user`, { headers: { apikey: supabaseKey, Authorization: `Bearer ${authToken}` } })
+  return res.ok && Boolean((await res.json().catch(() => null))?.id)
+}
+
 /**
- * CORS прокси за импорт: браузърът не може да чете чужд .ics директно.
- * Връща суровия текст, а парсването става в клиента.
+ * Прокси за импорт (браузърът не може да чете чужд .ics директно). Само за влезли собственици; адресът се проверява
+ * в safeCalendarFetch.js. Връща суровия текст, а парсването става в клиента.
  */
-async function handleImport({ url }) {
-  let parsed
-  try {
-    parsed = new URL(url)
-  } catch {
-    return { status: 400, contentType: 'text/plain; charset=utf-8', body: 'Невалиден адрес.' }
-  }
-
-  if (!ALLOWED_IMPORT_PROTOCOLS.includes(parsed.protocol)) {
-    return { status: 400, contentType: 'text/plain; charset=utf-8', body: 'Позволени са само http(s) адреси.' }
-  }
-
-  let res
-  try {
-    res = await fetch(parsed.toString(), {
-      headers: { 'User-Agent': 'StayFlow-PMS/1.0' },
-      redirect: 'follow',
-    })
-  } catch {
-    return { status: 502, contentType: 'text/plain; charset=utf-8', body: 'Календарът не може да бъде изтеглен.' }
-  }
-
-  if (!res.ok) {
-    return {
-      status: 502,
-      contentType: 'text/plain; charset=utf-8',
-      body: `Външният календар върна грешка ${res.status}.`,
-    }
-  }
-
-  const text = await res.text()
-
-  if (!text.includes('BEGIN:VCALENDAR')) {
-    return {
-      status: 422,
-      contentType: 'text/plain; charset=utf-8',
-      body: 'Адресът не връща валиден iCal календар.',
-    }
-  }
-
-  return { status: 200, contentType: 'text/plain; charset=utf-8', body: text }
+async function handleImport({ url, authToken, supabaseUrl, supabaseKey, lookup }) {
+  if (!(await isSignedIn({ authToken, supabaseUrl, supabaseKey }))) return text(401, 'Влезте отново в профила си.')
+  const r = await fetchCalendar(url, lookup ? { lookup } : {})
+  if (r.ok) return text(200, r.text)
+  if (r.reason === 'invalid') return text(400, 'Невалиден адрес.')
+  if (r.reason === 'protocol') return text(400, 'Позволени са само http(s) адреси.')
+  if (r.reason === 'blocked') return text(400, 'Този адрес не е позволен.')
+  if (r.reason === 'status') return text(502, `Външният календар върна грешка ${r.status}.`)
+  if (r.reason === 'too_large') return text(422, 'Календарът е твърде голям.')
+  if (r.reason === 'not_calendar') return text(422, 'Адресът не връща валиден iCal календар.')
+  return text(502, 'Календарът не може да бъде изтеглен.')
 }
 
 /** Единна входна точка: ?token= прави експорт, ?url= прави импорт. */
-export async function handleIcalRequest({ token, url, supabaseUrl, supabaseKey }) {
+export async function handleIcalRequest({ token, url, authToken, supabaseUrl, supabaseKey, lookup }) {
   if (token) return handleFeed({ token, supabaseUrl, supabaseKey })
-  if (url) return handleImport({ url })
+  if (url) return handleImport({ url, authToken, supabaseUrl, supabaseKey, lookup })
   return {
     status: 400,
     contentType: 'text/plain; charset=utf-8',

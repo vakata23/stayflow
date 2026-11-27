@@ -10,7 +10,7 @@
  *
  * Чете/пише през PostgREST със service role, както booking-request.
  */
-import { sendTelegram, sendEmail, formatNotification } from './notificationAdapters.js'
+import { sendTelegram, sendEmail, formatNotification, escapeHtml } from './notificationAdapters.js'
 
 const MAX_ATTEMPTS = 5
 
@@ -34,7 +34,7 @@ async function dispatch(row, { telegramToken, resendApiKey, resendFrom, appUrl }
     return sendTelegram({ token: telegramToken, chatId: row.recipient, text })
   }
   if (row.channel === 'email') {
-    const html = text.split('\n').map((line) => (line ? `<p>${line}</p>` : '')).join('\n')
+    const html = text.split('\n').map((line) => (line ? `<p>${escapeHtml(line)}</p>` : '')).join('\n')
     return sendEmail({ apiKey: resendApiKey, from: resendFrom, to: row.recipient, subject, html })
   }
   throw new Error(`Няма адаптер за канал "${row.channel}" (все още).`)

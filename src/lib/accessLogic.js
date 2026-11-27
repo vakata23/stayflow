@@ -7,7 +7,7 @@
 export const PLANS = {
   start: { key: 'start', name: 'Старт', monthly: 9, properties: 3, users: 1, blurb: 'за няколко имота' },
   plus: { key: 'plus', name: 'Плюс', monthly: 19, properties: 10, users: 3, blurb: 'за растящ бизнес' },
-  pro: { key: 'pro', name: 'Про', monthly: 39, properties: 30, users: 10, blurb: 'за много имоти и екип' },
+  pro: { key: 'pro', name: 'Про', monthly: 39, properties: 30, users: 10, blurb: 'за много имоти' },
 }
 export const PLAN_KEYS = ['start', 'plus', 'pro']
 export const FREE_MONTHS_YEARLY = 2
@@ -157,7 +157,8 @@ export function commissionCost({ nights, price, percent }) {
   const p = Number(price)
   const c = Number(percent)
   if (![n, p, c].every(Number.isFinite)) return null
-  if (n < 0 || n > 31 || p < 0 || p > 5000 || c < 0 || c > 40) return null
+  // нощувките са за всички имоти заедно: най-много 30 имота × 31 нощи
+  if (n < 0 || n > 930 || p < 0 || p > 5000 || c < 0 || c > 40) return null
   return { month: Math.round((n * p * c) / 100), year: Math.round((n * p * c * 12) / 100) }
 }
 

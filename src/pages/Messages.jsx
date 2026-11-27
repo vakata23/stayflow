@@ -78,6 +78,7 @@ export default function Messages() {
 
   useEffect(() => {
     let off = false
+    const wanted = params.get('booking')
     const from = toISODate(addDays(new Date(`${todayISO()}T12:00:00`), -14))
     Promise.all([
       supabase
@@ -86,11 +87,20 @@ export default function Messages() {
         .neq('status', 'cancelled')
         .gte('check_out', from)
         .order('check_in')
-        .limit(80),
+        .limit(500),
       supabase.from('properties').select('id, name, address, city, access_code, wifi_name, wifi_password'),
-    ]).then(([b, p]) => {
+      // поисканата от връзката резервация се зарежда отделно — никога не я заменяме тихо с друг гост
+      wanted
+        ? supabase
+            .from('bookings')
+            .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status')
+            .eq('id', wanted)
+            .maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]).then(([b, p, one]) => {
       if (off) return
-      setBookings(b.data ?? [])
+      const rows = b.data ?? []
+      setBookings(one?.data && !rows.some((x) => x.id === one.data.id) ? [one.data, ...rows] : rows)
       setProperties(p.data ?? [])
     })
     return () => {

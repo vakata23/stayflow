@@ -2,7 +2,8 @@ import { useEffect, useState, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Plus, ArrowUpDown, Filter, AlertTriangle, Search, Download } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
-import { formatDateBG, nightsBetween } from '../../lib/dates'
+import { formatDateBG, nightsBetween, todayISO } from '../../lib/dates'
+import { currentFirst } from '../../lib/bookings'
 import { formatMoney } from '../../lib/money'
 import { searchBookings } from '../../lib/bookingSearch'
 import { downloadCsv } from '../../lib/earnings'
@@ -121,7 +122,8 @@ export default function BookingsList() {
     // Броят „чакат цена“ се взема едновременно със списъка — бележката не измества списъка, след като е показан.
     const [{ data, error }] = await Promise.all([query, refreshIncompleteCount()])
     if (error) setError('Неуспешно зареждане: ' + error.message)
-    setBookings(data ?? [])
+    // по подразбиране най-отгоре са настанените и предстоящите, а миналите — след тях
+    setBookings(sortAsc && !from && !to ? currentFirst(data ?? [], todayISO()) : (data ?? []))
     setLoading(false)
   }, [propertyId, status, from, to, sortAsc, incompleteOnly, refreshIncompleteCount])
 

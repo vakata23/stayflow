@@ -419,6 +419,11 @@
     position: sticky;
     top: 24px;
     margin-top: 32px;
+    /* формата за заявка е по-висока от екрана — колоната получава собствен скрол, за да се стига до бутона */
+    max-height: calc(100vh - 48px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
   }
 }
 
@@ -655,6 +660,65 @@
 .stay-day--busy {
   color: #767676;
   text-decoration: line-through;
+}
+.stay-day--past {
+  color: #767676;
+  font-weight: 400;
+}
+.stay-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+button.stay-day {
+  appearance: none;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+button.stay-day:not(.stay-day--busy, .stay-day--past) {
+  color: inherit;
+}
+button.stay-day:hover:not(:disabled) {
+  background: var(--s-line);
+}
+button.stay-day:disabled {
+  cursor: default;
+}
+button.stay-day.stay-day--in {
+  background: var(--s-line);
+  border-radius: 8px;
+}
+button.stay-day.stay-day--end {
+  background: var(--s-ink);
+  color: #fff;
+  font-weight: 700;
+}
+.stay-cal-nav {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.stay-cal-nav button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid var(--s-line);
+  border-radius: var(--s-r-field);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.stay-cal-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 .stay-day--today {
   box-shadow: inset 0 0 0 2px var(--s-ink);
@@ -1309,8 +1373,17 @@
 .stay.stay--embed .stay-main {
   display: block;
 }
+.stay.stay--embed {
+  min-height: 0;
+}
+/* в рамката мястото е малко: един месец, стрелките водят нататък */
+.stay.stay--embed .stay-month + .stay-month {
+  display: none;
+}
 .stay.stay--embed .stay-booking {
   position: static;
+  max-height: none;
+  overflow: visible;
   margin-top: 0;
   padding-block: 24px 0;
   border-top: 1px solid var(--s-line);

@@ -17,6 +17,8 @@
   display: block;
   height: 34px;
   width: auto;
+  object-fit: contain;
+  object-position: left center;
 }
 .demo-nav {
   display: flex;

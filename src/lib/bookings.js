@@ -117,6 +117,10 @@ export async function findConflictingBooking({ propertyId, checkIn, checkOut, ex
 
 /** Превежда грешките от базата в разбираеми за потребителя съобщения. */
 export function translateBookingError(error) {
+  // 23503 = външен ключ: към резервацията има издадена фактура
+  if (error.code === '23503') {
+    return 'Резервацията има издадена фактура и не може да се изтрие. Изберете статус „Отказана“.'
+  }
   // 23P01 = exclusion_violation (нашият constraint bookings_no_overlap)
   if (error.code === '23P01') {
     return 'Периодът се застъпва със съществуваща резервация за този имот.'
@@ -128,4 +132,11 @@ export function translateBookingError(error) {
     return 'Тази резервация вече съществува.'
   }
   return error.message
+}
+
+/** Настанените и предстоящите (по настаняване), после миналите — най-новите първи. rows са наредени по check_in възходящо. */
+export function currentFirst(rows, today) {
+  const current = rows.filter((b) => b.check_out >= today)
+  const past = rows.filter((b) => b.check_out < today).reverse()
+  return [...current, ...past]
 }
