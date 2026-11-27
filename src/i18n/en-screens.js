@@ -44,7 +44,6 @@ export default Object.fromEntries([
   ["Кодовете за достъп се въвеждат при създаване или редакция на имот.", "Access codes are entered when you create or edit a property."],
   ["Кодове за достъп (таблица)", "Access codes (table)"],
   ["Копирай линк", "Copy link"], ["Отвори картата", "Open the card"],
-  ["Публичен линк за всеки имот с информация за гостите. Изпратете го преди настаняване.", "A public link for each property with information for guests. Send it before check-in."],
   ["Адресната карта се генерира автоматично за всеки имот. Добавете първия си имот.", "The address card is generated automatically for each property. Add your first property."],
   // заявки
   ["Чакащи", "Pending"], ["Приети", "Accepted"], ["Отказани", "Declined"], ["Изтекли", "Expired"], ["Всички", "All"],
@@ -91,7 +90,6 @@ export default Object.fromEntries([
   ["Не успях да копирам. Маркирайте текста ръчно.", "Copying failed. Select the text manually."],
   ["PDF не се създаде:", "The PDF could not be created:"],
   ["Прати на госта", "Send to the guest"],
-  ["Готово съобщение с датите, остатъка и линк към картата на госта.", "A ready message with the dates, the balance and a link to the guest card."],
   ["Текст на съобщението", "Message text"], ["Създавам PDF…", "Creating PDF…"], ["Потвърждение (PDF)", "Confirmation (PDF)"],
   ["Неуспешно зареждане на плащанията:", "Failed to load the payments:"], ["Въведете валидна сума.", "Enter a valid amount."],
   ["Плащания", "Payments"], ["Дължимо:", "Due:"], ["Платено:", "Paid:"], ["Остатък:", "Balance:"],

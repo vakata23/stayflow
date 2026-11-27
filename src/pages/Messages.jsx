@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom'
 import { Copy, MessageCircle, Send } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { useAuth } from '../context/AuthContext'
+import { guestLink } from '../lib/guestLink'
 import { appOrigin } from '../lib/appUrl'
 import { guestFacingContact } from '../lib/profileLogic'
 import { guestTotals, whatsappUrl, viberForwardUrl } from '../lib/guestConfirm'
@@ -83,7 +84,7 @@ export default function Messages() {
     Promise.all([
       supabase
         .from('bookings')
-        .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status')
+        .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status, guest_token')
         .neq('status', 'cancelled')
         .gte('check_out', from)
         .order('check_in')
@@ -93,7 +94,7 @@ export default function Messages() {
       wanted
         ? supabase
             .from('bookings')
-            .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status')
+            .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status, guest_token')
             .eq('id', wanted)
             .maybeSingle()
         : Promise.resolve({ data: null }),
@@ -145,7 +146,7 @@ export default function Messages() {
         property,
         owner,
         balance,
-        link: booking ? `${appOrigin()}/guest/${booking.property_id}` : `${appOrigin()}/guest/…`,
+        link: booking ? guestLink(appOrigin(), booking) : `${appOrigin()}/guest/…`,
         lang,
       }),
     [booking, property, owner.name, balance, lang]

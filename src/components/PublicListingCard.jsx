@@ -3,13 +3,19 @@ import { Globe, Copy, Check, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { fetchPropertySettings } from '../lib/propertySettings'
 import { SLUG_RE, slugify } from '../lib/slug'
+import { LANGUAGES } from '../pages/stay/i18n'
 import { Card, Field, Input, Textarea, Button, Alert } from './ui'
+
+// езиците на страницата за гости извън българския и английския (имената са на самия език)
+const EXTRA_LANGS = LANGUAGES.filter((l) => ['el', 'mk', 'ro', 'sr'].includes(l.code)).map((l) => [l.code, l.name])
 
 export default function PublicListingCard({ property, onSaved }) {
   const [slug, setSlug] = useState(property.slug ?? '')
   const [isListed, setIsListed] = useState(property.is_listed ?? false)
   const [description, setDescription] = useState(property.public_description ?? '')
   const [descriptionEn, setDescriptionEn] = useState(property.public_description_en ?? '')
+  const [more, setMore] = useState(property.description_i18n ?? {})
+  const hasMore = 'description_i18n' in property // колоната я има след миграция 021
   const [copied, setCopied] = useState(false)
   const [basePrice, setBasePrice] = useState(null)
 
@@ -49,6 +55,8 @@ export default function PublicListingCard({ property, onSaved }) {
       return setError('Нужен е валиден адрес (само малки латински букви, цифри и тирета, 2–40 символа), за да публикувате имота.')
     }
 
+    const i18n = Object.fromEntries(Object.entries(more).map(([k, v]) => [k, String(v).trim()]).filter(([, v]) => v))
+
     setSaving(true)
     const { error } = await supabase
       .from('properties')
@@ -57,6 +65,7 @@ export default function PublicListingCard({ property, onSaved }) {
         is_listed: isListed,
         public_description: description.trim() || null,
         public_description_en: descriptionEn.trim() || null,
+        ...(hasMore ? { description_i18n: i18n } : {}),
       })
       .eq('id', property.id)
     setSaving(false)
@@ -74,6 +83,7 @@ export default function PublicListingCard({ property, onSaved }) {
       is_listed: isListed,
       public_description: description.trim() || null,
       public_description_en: descriptionEn.trim() || null,
+      ...(hasMore ? { description_i18n: i18n } : {}),
     })
   }
 
@@ -149,6 +159,19 @@ export default function PublicListingCard({ property, onSaved }) {
             placeholder="Cozy apartment 100m from the beach, with a sea view…"
           />
         </Field>
+
+        {hasMore && (
+          <details>
+            <summary className="cursor-pointer text-sm font-medium text-accent-ink">Описание на още езици (по избор)</summary>
+            <div className="mt-3 space-y-4">
+              {EXTRA_LANGS.map(([code, name]) => (
+                <Field key={code} label={name}>
+                  <Textarea rows={3} lang={code} value={more[code] ?? ''} onChange={(e) => setMore((m) => ({ ...m, [code]: e.target.value }))} />
+                </Field>
+              ))}
+            </div>
+          </details>
+        )}
 
         {property.is_listed && property.slug && (
           <div className="rounded-xl bg-sunken px-4 py-3">

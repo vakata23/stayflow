@@ -300,7 +300,10 @@ export default function ListingView({ property, reviews, seasons = [], packages 
     if (!property) return { description: '', descLang: null }
     const bgText = property.public_description || ''
     const enText = property.public_description_en || ''
-    const order = lang === 'bg' ? [['bg', bgText], ['en', enText]] : [['en', enText], ['bg', bgText]]
+    // описание на езика на госта, ако собственикът го е написал (сръбски — един текст за двете азбуки)
+    const own = lang.startsWith('sr') ? 'sr' : lang
+    const ownText = property.description_i18n?.[own] || ''
+    const order = lang === 'bg' ? [['bg', bgText], ['en', enText]] : [[own, ownText], ['en', enText], ['bg', bgText]]
     const [code, text] = order.find(([, v]) => v) ?? [null, '']
     return { description: text, descLang: text ? code : null }
   }, [property, lang])
@@ -400,8 +403,8 @@ export default function ListingView({ property, reviews, seasons = [], packages 
           <span className="stay-demo-bar__text">
             <b>Демо на StayFlow.</b> Примерна страница на имот — запитването не се изпраща никъде.
           </span>
-          <Link to="/signup" className="stay-demo-bar__cta">
-            Създай свой профил
+          <Link to="/access" className="stay-demo-bar__cta">
+            Заяви достъп
           </Link>
         </div>
       )}
@@ -881,8 +884,8 @@ export default function ListingView({ property, reviews, seasons = [], packages 
           </h2>
           <p className="stay-muted">Снимки, цена, сезони и оферти, календар и запитвания с дати — подготвени за вас в StayFlow.</p>
           <div className="stay-demo-cta__row">
-            <Link to="/signup" className="stay-btn">
-              Създай свой профил
+            <Link to="/access" className="stay-btn">
+              Заяви достъп
             </Link>
             <Link to="/demo" className="stay-btn-outline">
               Още примери

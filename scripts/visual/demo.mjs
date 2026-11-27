@@ -157,13 +157,13 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     offers: [...document.querySelectorAll('.stay-offers li b')].map((b) => b.textContent),
     cta: [...document.querySelectorAll('.stay-demo-cta a')].map((a) => a.getAttribute('href')),
   }))
-  ok(`демо имот @${w}: лента „Демо на StayFlow“ с връзки към примерите и регистрацията`, /Демо на StayFlow/.test(m.bar) && /Всички примери/.test(m.bar) && /Създай свой профил/.test(m.bar), m.bar)
+  ok(`демо имот @${w}: лента „Демо на StayFlow“ с връзки към примерите и регистрацията`, /Демо на StayFlow/.test(m.bar) && /Всички примери/.test(m.bar) && /Заяви достъп/.test(m.bar), m.bar)
   ok(`демо имот @${w}: заглавие на имота, noindex, заглавие на страницата`, /Апартамент с две тераси/.test(m.h1) && m.robots === 'noindex' && /демо \| StayFlow/.test(m.title), `${m.robots} | ${m.title}`)
   ok(`демо имот @${w}: секции Цени по сезон и Оферти се виждат`, m.h2.some((t) => /Цени по сезон/.test(t)) && m.h2.some((t) => /Оферти/.test(t)), m.h2.join(' | '))
   ok(`демо имот @${w}: „от 50 €“ (най-евтиният сезон), два сезона и „6+1“ с „Месец“`, /50 €/.test(m.price) && m.seasons.length === 3 && m.offers.join(',') === '6+1,Месец', `${m.price} | ${m.seasons.join(' ; ')} | ${m.offers}`)
   ok(`демо имот @${w}: акцентът на имота (#0a5c8f) е приложен`, m.accent.length > 3, m.accent)
   ok(`демо имот @${w}: календарът показва заети дни, до 5 видими снимки на голям екран`, m.busy > 0 && (w < 900 || m.photos === 5), `${m.busy} заети, ${m.photos} снимки`)
-  ok(`демо имот @${w}: край на страницата — призив „Създай свой профил“ и „Още примери“`, m.cta.join(',') === '/signup,/demo', m.cta.join(','))
+  ok(`демо имот @${w}: край на страницата — призив „Заяви достъп“ и „Още примери“`, m.cta.join(',') === '/access,/demo', m.cta.join(','))
 
   // сметка с оферта
   const [a, b] = winterDates()

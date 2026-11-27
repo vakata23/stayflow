@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
 import { LANGUAGES, useStayLang, useDocumentLang } from '../stay/i18n'
+import { formatDate } from '../../lib/localeDates'
 
 function CopyRow({ label, value, mono }) {
   const [copied, setCopied] = useState(false)
@@ -62,8 +63,8 @@ function Section({ icon: Icon, title, children }) {
 }
 
 export default function GuestCard() {
-  const { id } = useParams()
-  const { t, lang, setLang, htmlLang } = useStayLang()
+  const { id, token } = useParams()
+  const { t, lang, setLang, htmlLang, locale } = useStayLang()
   useDocumentLang()
   const justPaid = new URLSearchParams(useLocation().search).get('paid') === '1' // Stripe връща госта тук след плащане
   const [card, setCard] = useState(null)
@@ -73,9 +74,9 @@ export default function GuestCard() {
   useEffect(() => {
     let cancelled = false
 
-    supabase
-      .rpc('guest_card', { p_property_id: id })
-      .then(({ data, error }) => {
+    // /guest/b/<ключ> — връзката за една резервация; /guest/<имот> — общата, без Wi-Fi и код
+    const request = token ? supabase.rpc('guest_card_by_booking', { p_token: token }) : supabase.rpc('guest_card', { p_property_id: id })
+    request.then(({ data, error }) => {
         if (cancelled) return
         if (error || !data || data.length === 0) {
           setNotFound(true)
@@ -88,7 +89,7 @@ export default function GuestCard() {
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, token])
 
   if (loading) {
     return (
@@ -167,6 +168,16 @@ export default function GuestCard() {
         <div className="rounded-xl bg-accent-soft px-4 py-3 text-center text-sm font-medium text-accent-ink">
           {t('gc.welcome')}
         </div>
+
+        {card.access_state !== 'open' && (
+          <div className="rounded-xl bg-card px-4 py-3 text-sm text-ink-soft shadow-sm ring-1 ring-line">
+            {card.access_state === 'early'
+              ? t('gc.early', { date: formatDate(locale, new Date(`${card.check_in}T12:00:00`), { day: 'numeric', month: 'long' }) })
+              : card.access_state === 'over'
+                ? t('gc.over')
+                : t('gc.personal')}
+          </div>
+        )}
 
         {(card.wifi_name || card.wifi_password) && (
           <Section icon={Wifi} title="WiFi">

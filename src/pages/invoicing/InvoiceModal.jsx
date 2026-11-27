@@ -31,10 +31,11 @@ export default function InvoiceModal({ open, onClose, onSaved, bookings, propert
     let off = false
     supabase
       .from('invoices')
-      .select('invoice_number')
+      .select('*')
       .eq('booking_id', bookingId)
       .then(({ data }) => {
-        if (!off) setIssued((data ?? []).map((r) => r.invoice_number))
+        // анулираните не пречат на нова фактура
+        if (!off) setIssued((data ?? []).filter((r) => !r.cancelled_at).map((r) => r.invoice_number))
       })
     return () => {
       off = true

@@ -6,6 +6,7 @@ import { appOrigin } from '../../lib/appUrl'
 import { guestFacingContact } from '../../lib/profileLogic'
 import { guestTotals, guestMessage, whatsappUrl, viberForwardUrl, confirmationData } from '../../lib/guestConfirm'
 import { requestPaymentLink } from '../../lib/stripePay'
+import { guestLink } from '../../lib/guestLink'
 import { Alert, Textarea } from '../../components/ui'
 
 /**
@@ -15,6 +16,7 @@ import { Alert, Textarea } from '../../components/ui'
 export default function GuestShare({ booking, payments: current = null }) {
   const { profile } = useAuth()
   const [property, setProperty] = useState(null)
+  const [token, setToken] = useState(null) // ключът на резервацията за личната връзка
   const [loaded, setPayments] = useState([])
   // плащанията от секцията „Плащания“ (обновяват се веднага при добавяне/триене); дотогава — заредените тук
   const payments = current ?? loaded
@@ -30,8 +32,10 @@ export default function GuestShare({ booking, payments: current = null }) {
     Promise.all([
       supabase.from('properties').select('id, name, address, city, checkin_time, checkout_time').eq('id', booking.property_id).maybeSingle(),
       supabase.from('payments').select('kind, amount').eq('booking_id', booking.id),
-    ]).then(([p, pay]) => {
+      supabase.from('bookings').select('*').eq('id', booking.id).maybeSingle(),
+    ]).then(([p, pay, own]) => {
       if (off) return
+      setToken(own.data?.guest_token ?? null)
       setProperty(p.data ?? null)
       setPayments(pay.data ?? [])
     })
@@ -51,8 +55,8 @@ export default function GuestShare({ booking, payments: current = null }) {
   const balance = totals.balance
   const canPayByCard = !totals.viaPlatform && balance != null && balance > 0 && booking.status !== 'cancelled'
   const text = useMemo(
-    () => guestMessage({ booking, property, owner, balance, link: `${appOrigin()}/guest/${booking.property_id}`, payLink }),
-    [booking, property, owner.name, owner.phone, balance, payLink]
+    () => guestMessage({ booking, property, owner, balance, link: guestLink(appOrigin(), { property_id: booking.property_id, guest_token: token }), payLink }),
+    [booking, property, owner.name, owner.phone, balance, payLink, token]
   )
 
   const makePayLink = async (kind) => {
@@ -93,7 +97,7 @@ export default function GuestShare({ booking, payments: current = null }) {
       <h3 id="guest-share" className="type-heading">
         Прати на госта
       </h3>
-      <p className="mt-1 text-sm text-ink-soft">Готово съобщение с датите, остатъка и линк към картата на госта.</p>
+      <p className="mt-1 text-sm text-ink-soft">Готово съобщение с датите, остатъка и личната връзка на госта. Wi-Fi и кодът се виждат в нея от 7 дни преди настаняването.</p>
       <label className="mt-3 block">
         <span className="sr-only">Текст на съобщението</span>
         <Textarea readOnly rows={6} value={text} />

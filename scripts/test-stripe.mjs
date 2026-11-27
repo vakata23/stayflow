@@ -162,6 +162,12 @@ ok(sent.get('customer_email') === 'gost@example.com', 'имейлът на го�
 ok(Number(sent.get('expires_at')) === NOW + 23 * 3600, 'линкът важи 23 часа')
 ok(/Капаро — Вила Тихи бряг, 2026-12-10 – 2026-12-13/.test(sent.get('line_items[0][price_data][product_data][name]')), 'заглавие с имот и дати')
 
+// резервация с ключ → връщане към личната връзка на госта
+resetState()
+state.bookings[0].guest_token = '77777777-7777-4777-8777-777777777777'
+await createPaymentLink({ ...base, token: 'tok-owner', bookingId: BOOKING_ID, kind: 'balance' })
+ok(new URLSearchParams(stripeCalls()[0].body).get('success_url') === 'https://stayfloww.netlify.app/guest/b/77777777-7777-4777-8777-777777777777?paid=1', 'с ключ: връщане към личната връзка')
+
 // сумата не идва от браузъра
 resetState()
 r = await createPaymentLink({ ...base, token: 'tok-owner', bookingId: BOOKING_ID, kind: 'balance', amount: 1, cents: 1 })

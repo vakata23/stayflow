@@ -1425,5 +1425,92 @@ if (uOwner !== profA) {
 await db.exec(sql020);
 ok('020: е идемпотентна', (await db.query("select count(*)::int n from pg_trigger where tgname = 'invoices_unique_number'")).rows[0].n === 1);
 
+/* ---------------------------------------------------------------- 021: гост-връзки, платен достъп, анулиране, страница */
+const sql021 = readFileSync(join(projectDir, 'supabase/migrations/021_access_guest_links.sql'), 'utf8');
+await db.exec(readFileSync(join(projectDir, 'supabase/migrations/016_paid_access.sql'), 'utf8'));
+await db.exec(sql021);
+ok('021: пуска се без грешка', true);
+const D = (n) => `((now() at time zone 'Europe/Sofia')::date + ${n})`;
+const G1 = 'b0210000-0000-4000-8000-000000000001', G2 = 'b0210000-0000-4000-8000-000000000002', G3 = 'b0210000-0000-4000-8000-000000000003', G4 = 'b0210000-0000-4000-8000-000000000004';
+await db.exec(`
+  delete from invoices where booking_id = 'b0200000-0000-4000-8000-000000000001';
+  delete from bookings where property_id in ('${M1}', '${M3}') and id <> 'b0200000-0000-4000-8000-000000000002';
+  update properties set address = 'ул. Морска 1', wifi_name = 'Mreja', wifi_password = 'parola1', access_code = '4821', house_rules = 'Тишина след 23' where id = '${M1}';
+  update properties set address = 'ул. Хотелска 2', wifi_name = 'HotelWifi', wifi_password = 'hotel123', access_code = '9999' where id = '${M2}';
+  insert into bookings (id, property_id, guest_name, check_in, check_out) values
+    ('${G1}', '${M1}', 'Идва скоро', ${D(3)}, ${D(6)}),
+    ('${G2}', '${M1}', 'Идва далеч', ${D(30)}, ${D(33)}),
+    ('${G3}', '${M1}', 'Бил е', ${D(-20)}, ${D(-10)}),
+    ('${G4}', '${M3}', 'В хотела', ${D(0)}, ${D(2)});
+`);
+const tok = async (id) => (await db.query(`select guest_token t from bookings where id = '${id}'`)).rows[0].t;
+const cardOf = async (id) => as('anon', null, `select * from guest_card_by_booking('${await tok(id)}')`);
+ok('021: всяка резервация има свой ключ', (await db.query('select count(distinct guest_token)::int = count(*)::int as u from bookings')).rows[0].u === true);
+r = await cardOf(G1);
+ok('021: 3 дни преди настаняване Wi-Fi и кодът се виждат', r.length === 1 && r[0].access_state === 'open' && r[0].access_code === '4821' && r[0].wifi_password === 'parola1', JSON.stringify(r));
+r = await cardOf(G2);
+ok('021: месец по-рано — адрес да, кодове не', r[0].access_state === 'early' && r[0].address === 'ул. Морска 1' && r[0].access_code === null && r[0].wifi_password === null, JSON.stringify(r));
+r = await cardOf(G3);
+ok('021: бивш гост не вижда кода', r[0].access_state === 'over' && r[0].access_code === null && r[0].wifi_name === null, JSON.stringify(r));
+r = await cardOf(G4);
+ok('021: стая без свои данни взима тези на хотела', r[0].access_code === '9999' && r[0].wifi_name === 'HotelWifi' && r[0].address === 'ул. Хотелска 2', JSON.stringify(r));
+await db.exec(`update bookings set status = 'cancelled' where id = '${G1}'`);
+ok('021: отменена резервация → нищо', (await cardOf(G1)).length === 0);
+ok('021: непознат ключ → нищо', (await as('anon', null, "select * from guest_card_by_booking('00000000-0000-4000-8000-000000000000')")).length === 0);
+r = await as('anon', null, `select * from guest_card('${M1}')`);
+ok('021: старата връзка по имот — адрес и правила, без Wi-Fi и код', r[0].address === 'ул. Морска 1' && r[0].house_rules === 'Тишина след 23' && r[0].access_code === null && r[0].wifi_name === null && r[0].wifi_password === null, JSON.stringify(r));
+
+// платен достъп
+const grant = (status, until = 'null') => db.exec(`insert into access_grants (profile_id, status, active_until) values ('${profA}', '${status}', ${until})
+  on conflict (profile_id) do update set status = excluded.status, active_until = excluded.active_until`);
+await db.exec(`delete from app_admins where user_id = '${A}'`);
+const insertSql = (d) => `insert into bookings (property_id, guest_name, check_in, check_out) values ('${M1}', 'Проба', ${D(d)}, ${D(d + 1)})`;
+const canInsert = async (d) => as('authenticated', A, insertSql(d)).then(() => true, (e) => (/row-level security/.test(e.message) ? false : Promise.reject(e)));
+await grant('active');
+ok('021: активен акаунт добавя резервация', (await canInsert(100)) === true);
+await grant('active', D(0));
+ok('021: достъп до днес включително', (await canInsert(102)) === true);
+await grant('active', D(-1));
+ok('021: изтекъл акаунт не добавя', (await canInsert(104)) === false);
+await grant('pending');
+ok('021: чакащ акаунт не добавя', (await canInsert(106)) === false);
+await grant('suspended');
+ok('021: спрян акаунт не добавя', (await canInsert(108)) === false);
+await as('authenticated', A, `update properties set name = 'Пипнато' where id = '${M1}'`).catch(() => {});
+ok('021: спрян акаунт не променя', (await db.query(`select name from properties where id = '${M1}'`)).rows[0].name !== 'Пипнато');
+r = await as('authenticated', A, `select count(*)::int n from bookings where property_id = '${M1}'`);
+ok('021: спрян акаунт още чете данните си', r[0].n >= 3, String(r[0].n));
+await as('authenticated', A, `delete from bookings where id = '${G3}'`);
+ok('021: спрян акаунт може да трие (правото на изтриване)', (await db.query(`select count(*)::int n from bookings where id = '${G3}'`)).rows[0].n === 0);
+r = await as('authenticated', A, 'select generate_my_auto_entries() n');
+ok('021: спрян акаунт не прави автоматични записи', Number(r[0].n) === 0);
+await db.exec(`insert into app_admins (user_id) values ('${A}') on conflict do nothing`);
+ok('021: администраторът не се спира', (await canInsert(110)) === true);
+await db.exec(`delete from app_admins where user_id = '${A}'`);
+await grant('active');
+
+// тестови известия
+await db.exec(`delete from outbox where profile_id = '${profA}'; insert into notification_targets (id, profile_id, channel, address) values ('c0210000-0000-4000-8000-000000000001', '${profA}', 'email', 'a@example.com') on conflict do nothing`);
+for (let i = 0; i < 5; i++) await as('authenticated', A, "select send_test_notification('c0210000-0000-4000-8000-000000000001')");
+await asErr('021: шестото тестово известие за час се отказва', 'authenticated', A, "select send_test_notification('c0210000-0000-4000-8000-000000000001')", /Твърде много/);
+await grant('suspended');
+await asErr('021: спрян акаунт не праща тестово известие', 'authenticated', A, "select send_test_notification('c0210000-0000-4000-8000-000000000001')", /на пауза/);
+await grant('active');
+
+// анулиране и страница
+await as('authenticated', A, "update invoices set cancelled_at = now() where invoice_number = '9900000002'");
+ok('021: фактурата може да се анулира', (await db.query("select count(*)::int n from invoices where invoice_number = '9900000002' and cancelled_at is not null")).rows[0].n === 1);
+await asErr('021: номерът на анулирана фактура остава зает', 'authenticated', A, inv(2, '9900000002'), /вече е използван/);
+await db.exec(`
+  update properties set description_i18n = '{"el":"Γεια"}' where id = '${M1}';
+  insert into property_photos (property_id, photo_url, thumb_url, position) values ('${M1}', 'a.jpg', 'a-t.jpg', 1), ('${M1}', 'b.jpg', null, 0);
+`);
+r = await as('anon', null, "select photos, photo_thumbs, description_i18n from public_property('min-prestoy-020')");
+ok('021: снимки и миниатюри в един ред; без миниатюра → основната', JSON.stringify(r[0].photos) === '["b.jpg","a.jpg"]' && JSON.stringify(r[0].photo_thumbs) === '["b.jpg","a-t.jpg"]', JSON.stringify(r));
+ok('021: описанията на други езици стигат до страницата', r[0].description_i18n.el === 'Γεια');
+await asErr('021: описанията трябва да са обект', 'authenticated', A, `update properties set description_i18n = '[1]' where id = '${M1}'`, /description_i18n/);
+await db.exec(sql021);
+ok('021: е идемпотентна', (await db.query("select count(*)::int n from pg_policies where policyname in ('paid_access_insert','paid_access_update')")).rows[0].n === 38);
+
 console.log(`\n${pass} успешни, ${fail} провалени\n`);
 process.exit(fail ? 1 : 0);

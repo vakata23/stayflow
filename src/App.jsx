@@ -70,6 +70,7 @@ export default function App() {
 
             {/* Публична гост карта — без login */}
             <Route path="/guest/:id" element={<GuestCard />} />
+            <Route path="/guest/b/:token" element={<GuestCard />} />
 
             {/* Публична страница за резервации — без login */}
             <Route path="/stay/:slug" element={<PublicStay />} />

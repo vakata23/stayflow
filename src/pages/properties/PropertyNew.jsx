@@ -120,7 +120,12 @@ export default function PropertyNew() {
 
       <Card className="mt-6 p-5">
         <form onSubmit={handleSubmit} className="space-y-5">
-          {error && <Alert>{error}</Alert>}
+          {error && (
+            // грешката е горе — довеждаме я на екрана, иначе изглежда, че бутонът не прави нищо
+            <div ref={(el) => el?.scrollIntoView({ block: 'nearest' })}>
+              <Alert>{error}</Alert>
+            </div>
+          )}
           <Field label="Име на имота" required>
             <Input value={values.name} onChange={set('name')} placeholder="Морски апартамент" maxLength={120} autoFocus />
           </Field>

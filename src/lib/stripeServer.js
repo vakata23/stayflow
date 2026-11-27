@@ -9,6 +9,7 @@
 import crypto from 'node:crypto'
 import { verifyOwnerProfile } from './outboxProcessor.js'
 import { paidTotal } from './guestConfirm.js'
+import { guestLink } from './guestLink.js'
 
 export const MIN_CENTS = 50 // под това Stripe не приема плащане в евро
 export const LINK_HOURS = 23 // Checkout сесията живее най-много 24 часа
@@ -79,7 +80,7 @@ export async function createPaymentLink({ token, bookingId, kind, supabaseUrl, s
   if (!parseProfileIds(allowedProfiles).includes(profileId)) return reply(403, { ok: false, error: 'Плащането с карта не е включено за вашия профил.' })
 
   const ctx = { supabaseUrl, serviceKey }
-  const bRes = await rest(`bookings?id=eq.${bookingId}&select=id,property_id,guest_email,check_in,check_out,total_price,tourist_tax,source,status`, ctx)
+  const bRes = await rest(`bookings?id=eq.${bookingId}&select=id,property_id,guest_email,check_in,check_out,total_price,tourist_tax,source,status,guest_token`, ctx)
   const booking = bRes.ok ? (await bRes.json())[0] : null
   const pRes = booking ? await rest(`properties?id=eq.${booking.property_id}&select=id,owner_id,name`, ctx) : null
   const property = pRes?.ok ? (await pRes.json())[0] : null
@@ -109,8 +110,8 @@ export async function createPaymentLink({ token, bookingId, kind, supabaseUrl, s
     'payment_intent_data[metadata][kind]': kind,
     'payment_intent_data[description]': title.slice(0, 250),
     client_reference_id: booking.id,
-    success_url: `${appUrl}/guest/${property.id}?paid=1`,
-    cancel_url: `${appUrl}/guest/${property.id}`,
+    success_url: `${guestLink(appUrl, booking)}?paid=1`,
+    cancel_url: guestLink(appUrl, booking),
     expires_at: String(Math.floor(now / 1000) + LINK_HOURS * 3600),
   })
   if (booking.guest_email) form.set('customer_email', booking.guest_email)

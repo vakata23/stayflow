@@ -17,6 +17,7 @@ export default function Invoicing() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
   const [downloadingId, setDownloadingId] = useState(null)
+  const [cancelId, setCancelId] = useState(null) // фактура, чието анулиране чака потвърждение
 
   const [modalOpen, setModalOpen] = useState(false)
 
@@ -80,6 +81,15 @@ export default function Invoicing() {
     } finally {
       setDownloadingId(null)
     }
+  }
+
+  // анулираната фактура остава в списъка, а номерът ѝ остава зает
+  const cancelInvoice = async (invoice) => {
+    setCancelId(null)
+    setError(null)
+    const { error: err } = await supabase.from('invoices').update({ cancelled_at: new Date().toISOString() }).eq('id', invoice.id)
+    if (err) return setError('Неуспешно анулиране: ' + err.message)
+    load()
   }
 
   const canCreate = bookings.length > 0
@@ -158,7 +168,10 @@ export default function Invoicing() {
                 <tbody className="divide-y divide-line">
                   {invoices.map((inv) => (
                     <tr key={inv.id} className="hover:bg-sunken/60">
-                      <td className="px-5 py-3.5 font-mono text-ink">{inv.invoice_number}</td>
+                      <td className="px-5 py-3.5 font-mono text-ink">
+                        <span className={inv.cancelled_at ? 'text-ink-muted line-through' : ''}>{inv.invoice_number}</span>
+                        {inv.cancelled_at && <span className="ml-2 font-sans text-xs font-semibold text-danger-ink">Анулирана</span>}
+                      </td>
                       <td className="px-5 py-3.5 font-medium text-ink">
                         {inv.guest_details?.name ?? inv.bookings?.guest_name ?? '—'}
                       </td>
@@ -182,6 +195,21 @@ export default function Invoicing() {
                           )}
                           Свали
                         </button>
+                        {!inv.cancelled_at &&
+                          (cancelId === inv.id ? (
+                            <span className="ml-2 inline-flex gap-2">
+                              <button type="button" className="btn btn-danger btn-sm" onClick={() => cancelInvoice(inv)}>
+                                Анулирай фактурата
+                              </button>
+                              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setCancelId(null)}>
+                                Не
+                              </button>
+                            </span>
+                          ) : (
+                            <button type="button" className="btn btn-secondary btn-sm ml-2" onClick={() => setCancelId(inv.id)}>
+                              Анулирай
+                            </button>
+                          ))}
                       </td>
                     </tr>
                   ))}

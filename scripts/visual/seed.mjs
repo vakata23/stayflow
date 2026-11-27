@@ -361,6 +361,13 @@ export const RPC = {
     const p = properties.find((x) => x.id === a.p_property_id)
     return p ? [{ name: p.name, address: p.address, city: p.city, cover_image_url: null, wifi_name: 'TihiBryag', wifi_password: 'morе2026', access_code: '4821', house_rules: null, checkout_time: '11:00', owner_phone: null }] : []
   },
+  guest_card_by_booking: (a) => {
+    const states = { 'aaaaaaaa-0000-4000-8000-000000000001': 'open', 'aaaaaaaa-0000-4000-8000-000000000002': 'early', 'aaaaaaaa-0000-4000-8000-000000000003': 'over' }
+    const access_state = states[a.p_token]
+    if (!access_state) return []
+    const open = access_state === 'open'
+    return [{ name: properties[0].name, address: properties[0].address, city: properties[0].city, cover_image_url: null, wifi_name: open ? 'TihiBryag' : null, wifi_password: open ? 'more2026' : null, access_code: open ? '4821' : null, house_rules: null, contact_name: null, contact_phone: null, check_in: '2027-07-10', check_out: '2027-07-14', access_state }]
+  },
   // Публичната страница /stay/<slug> (само за тест на оформлението; снимките са градиенти от сървъра)
   public_property: (a) => {
     // „bez-snimki“ — публикуван имот без нищо попълнено освен основното (празни секции не се показват)

@@ -80,6 +80,19 @@ for (const width of [1440, 390]) {
   await guest.locator('select').first().selectOption('el')
   await guest.waitForTimeout(300)
   ok(L('изборът на език сменя картата на гръцки'), /Καλώς ήρθατε/.test(await guest.locator('body').innerText()))
+  const personal = async (n) => {
+    await guest.goto(base + '/guest/b/aaaaaaaa-0000-4000-8000-00000000000' + n + '?lang=bg', { waitUntil: 'load' })
+    await guest.waitForTimeout(800)
+    return guest.locator('body').innerText()
+  }
+  let t = await personal(1)
+  ok(L('лична връзка около престоя: Wi-Fi и код се виждат'), /4821/.test(t) && /TihiBryag/.test(t))
+  t = await personal(2)
+  ok(L('лична връзка рано: без код, с обяснение и дата'), !/4821|TihiBryag/.test(t) && /7 дни преди настаняването ви \(10 юли\)/.test(t), t.slice(0, 260))
+  t = await personal(3)
+  ok(L('лична връзка след престоя: без код'), !/4821|TihiBryag/.test(t) && /Престоят приключи/.test(t))
+  t = await personal(9)
+  ok(L('непозната връзка → не е намерена'), /Страницата не е намерена/.test(t))
   await guest.close()
 
   /* ---------- собственик ---------- */
