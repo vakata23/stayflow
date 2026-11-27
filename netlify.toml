@@ -36,6 +36,16 @@
   to = "/.netlify/functions/telegram-webhook"
   status = 200
 
+[[redirects]]
+  from = "/api/stripe-checkout"
+  to = "/.netlify/functions/stripe-checkout"
+  status = 200
+
+[[redirects]]
+  from = "/api/stripe-webhook"
+  to = "/.netlify/functions/stripe-webhook"
+  status = 200
+
 # SPA — react-router поема САМО познатите адреси на приложението. Всичко останало получава истинска 404
 # (public/404.html със статус 404), а не началната страница със статус 200. Нов адрес в src/App.jsx трябва да се
 # добави и тук — scripts/test-site-meta.mjs проваля билда на проверката, ако е пропуснат.
