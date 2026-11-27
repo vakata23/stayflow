@@ -1364,5 +1364,66 @@ await db.exec(readFileSync(join(projectDir, 'supabase/migrations/019_hotel_rooms
 ok('019: е идемпотентна — повторно пускане без грешка', true);
 ok('019: тригерът и функциите са по една', (await db.query("select count(*)::int n from pg_trigger where tgname = 'trg_properties_check_parent'")).rows[0].n === 1 && (await db.query("select count(*)::int n from pg_proc where proname in ('public_hotel_types','hotel_availability','properties_check_parent')")).rows[0].n === 3);
 
+/* ---------------------------------------------------------------- 020: поправки от прегледа */
+const sql020 = readFileSync(join(projectDir, 'supabase/migrations/020_review_fixes.sql'), 'utf8');
+const M1 = 'a0200000-0000-4000-8000-000000000001', M2 = 'a0200000-0000-4000-8000-000000000002', M3 = 'a0200000-0000-4000-8000-000000000003';
+await db.exec(`
+  insert into properties (id, owner_id, name, max_guests, channels, slug, is_listed) values
+    ('${M1}', '${profA}', 'Мин престой', 4, '[]', 'min-prestoy-020', true),
+    ('${M2}', '${profA}', 'Хотел 020', 4, '[]', 'hotel-020', true);
+  insert into properties (id, owner_id, parent_id, name, room_type, max_guests, channels, slug, is_listed)
+    values ('${M3}', '${profA}', '${M2}', 'Стая 020', 'Двойна', 2, '[]', 'hotel-020-staya', true);
+  insert into property_settings (property_id, base_price) values ('${M1}', 50), ('${M3}', 70) on conflict (property_id) do update set base_price = excluded.base_price;
+  insert into pricing_rules (property_id, start_date, end_date, price_per_night, min_nights) values ('${M1}', '2027-07-05', '2027-07-20', 80, 5);
+`);
+const q020 = (a, b) => as('anon', null, `select * from quote_stay('min-prestoy-020','${a}','${b}',2)`);
+const monthRow = async () => (await as('authenticated', A, "select * from earnings_by_month('2027-03-01','2027-03-31')"))[0];
+r = await q020('2027-07-03', '2027-07-06');
+ok('преди 020: мин. престой идва само от първата нощ (грешката)', Number(r[0].min_nights) === 1, JSON.stringify(r[0]));
+const before = await monthRow();
+
+await db.exec(sql020);
+ok('020: пуска се без грешка', true);
+r = await q020('2027-07-03', '2027-07-06');
+ok('020: престой, който влиза в период с минимум 5, получава минимум 5', Number(r[0].min_nights) === 5 && r[0].nights === 3, JSON.stringify(r[0]));
+ok('020: цената е същата (2 × 50 + 80)', Number(r[0].accommodation_total) === 180, JSON.stringify(r[0]));
+r = await q020('2027-07-01', '2027-07-03');
+ok('020: престой преди периода остава с минимум 1', Number(r[0].min_nights) === 1);
+r = await q020('2027-03-01', '2028-02-29');
+ok('020: 365 нощувки се приемат', r.length === 1 && r[0].nights === 365, JSON.stringify(r.length));
+r = await q020('2027-03-01', '2028-03-02');
+ok('020: над 365 нощувки → празно', r.length === 0);
+r = await q020('2032-03-01', '2032-03-03');
+ok('020: твърде далечна дата → празно', r.length === 0);
+r = await as('anon', null, "select * from hotel_availability('hotel-020','2027-09-01','2027-09-03',2)");
+ok('020: хотелската наличност още работи', r.length === 1 && Number(r[0].total) === 140, JSON.stringify(r));
+
+const after = await monthRow();
+ok('020: хотелът не се брои като свободна единица (31 нощи по-малко)', before.available_nights - after.available_nights === 31, `${before.available_nights} → ${after.available_nights}`);
+r = await as('authenticated', A, "select property_name from earnings_by_property('2027-03-01','2027-03-31')");
+ok('020: в приходите по имоти — стаята, без празния хотел', r.some((x) => x.property_name === 'Стая 020') && !r.some((x) => x.property_name === 'Хотел 020'), JSON.stringify(r.map((x) => x.property_name)));
+await db.exec(`insert into money_entries (profile_id, property_id, kind, category, amount, entry_date) values ('${profA}', '${M2}', 'expense', 'Ток', 40, '2027-03-10')`);
+r = await as('authenticated', A, "select property_name, expenses, occupancy_pct from earnings_by_property('2027-03-01','2027-03-31') where property_name = 'Хотел 020'");
+ok('020: хотел с разход се показва, без заетост', r.length === 1 && Number(r[0].expenses) === 40 && r[0].occupancy_pct === null, JSON.stringify(r));
+
+await db.exec(`
+  insert into bookings (id, property_id, guest_name, check_in, check_out, total_price) values
+    ('b0200000-0000-4000-8000-000000000001', '${M1}', 'Гост едно', '2027-10-01', '2027-10-03', 100),
+    ('b0200000-0000-4000-8000-000000000002', '${M3}', 'Гост две', '2027-10-01', '2027-10-03', 100),
+    ('b0200000-0000-4000-8000-000000000003', '${U1}', 'Чужд гост', '2029-10-01', '2029-10-03', 100);
+`);
+const inv = (b, n) => `insert into invoices (booking_id, invoice_number, guest_details, amount, issue_date) values ('b0200000-0000-4000-8000-00000000000${b}', '${n}', '{}', 100, '2027-10-03')`;
+await as('authenticated', A, inv(1, '9900000001'));
+ok('020: първата фактура се записва', true);
+await asErr('020: същият номер за друг имот на същия собственик се отказва', 'authenticated', A, inv(2, '9900000001'), /вече е използван/);
+await as('authenticated', A, inv(2, '9900000002'));
+const uOwner = (await db.query(`select owner_id from properties where id = '${U1}'`)).rows[0].owner_id;
+if (uOwner !== profA) {
+  await db.exec(inv(3, '9900000001'));
+  ok('020: друг собственик може да има същия номер', true);
+}
+await db.exec(sql020);
+ok('020: е идемпотентна', (await db.query("select count(*)::int n from pg_trigger where tgname = 'invoices_unique_number'")).rows[0].n === 1);
+
 console.log(`\n${pass} успешни, ${fail} провалени\n`);
 process.exit(fail ? 1 : 0);

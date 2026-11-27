@@ -10,14 +10,20 @@ import {
   todayISO,
   bookingCoversDay,
   formatDateBG,
+  addDays,
+  fromISODate,
 } from '../lib/dates'
+import { timelineDays, freePerDay } from '../lib/hotelLogic'
+import Timeline from '../components/Timeline'
 import { SOURCE_STYLES, BOOKING_SOURCES } from '../lib/bookings'
 import { priceForDay } from '../lib/pricing'
 import { loadSeasonRows } from '../lib/seasons'
 import { loadHotelParentIds } from '../lib/hotel'
 import { seasonForDay } from '../lib/seasonLogic'
-import { PageHeader, Card, Select, Button, Alert, Spinner, EmptyState, Modal } from '../components/ui'
+import { PageHeader, Card, Select, Button, Alert, Spinner, EmptyState, Modal, Segmented } from '../components/ui'
 import BookingFormModal from './bookings/BookingFormModal'
+
+const SHOWN_DAYS = 14
 
 // месецът и имотът се помнят, докато разделът е отворен — връщането в календара не ги нулира
 const VIEW_KEY = 'stayflow.calendarView'
@@ -37,16 +43,19 @@ export default function Calendar() {
   const [month, setMonth] = useState(saved?.month ?? now.getMonth())
   const [propertyId, setPropertyId] = useState(saved?.propertyId ?? 'all')
   const [dayOpen, setDayOpen] = useState(null) // ден, за който е отворен списъкът с резервации
+  const [view, setView] = useState(saved?.view === 'rows' ? 'rows' : 'month') // „Месец“ или „По имоти“ (шахматна таблица)
+  const [start, setStart] = useState(() => toISODate(addDays(fromISODate(todayISO()), -1)))
 
   useEffect(() => {
     try {
-      sessionStorage.setItem(VIEW_KEY, JSON.stringify({ year, month, propertyId }))
+      sessionStorage.setItem(VIEW_KEY, JSON.stringify({ year, month, propertyId, view }))
     } catch {
       /* без памет календарът просто тръгва от текущия месец */
     }
-  }, [year, month, propertyId])
+  }, [year, month, propertyId, view])
 
   const [properties, setProperties] = useState([])
+  const [hotelNames, setHotelNames] = useState({})
   const [bookings, setBookings] = useState([])
   const [pricingRules, setPricingRules] = useState([])
   const [seasons, setSeasons] = useState([])
@@ -58,14 +67,17 @@ export default function Calendar() {
   const [editing, setEditing] = useState(null)
 
   const days = useMemo(() => monthGrid(year, month), [year, month])
-  const rangeStart = days[0].iso
-  const rangeEnd = days[days.length - 1].iso
+  const columns = useMemo(() => timelineDays(start, SHOWN_DAYS), [start])
+  const rangeStart = view === 'rows' ? columns[0] : days[0].iso
+  const rangeEnd = view === 'rows' ? columns[columns.length - 1] : days[days.length - 1].iso
 
   useEffect(() => {
     // хотел със стаи няма собствени резервации — те са по стаите
-    Promise.all([supabase.from('properties').select('id, name, max_guests').order('name'), loadHotelParentIds()]).then(([{ data }, parents]) =>
+    // „*“: колоната parent_id (стаите на хотел) я има само след миграция 019
+    Promise.all([supabase.from('properties').select('*').order('name'), loadHotelParentIds()]).then(([{ data }, parents]) => {
       setProperties((data ?? []).filter((p) => !parents.has(p.id)))
-    )
+      setHotelNames(Object.fromEntries((data ?? []).filter((p) => parents.has(p.id)).map((p) => [p.id, p.name])))
+    })
   }, [])
 
   const loadBookings = useCallback(async () => {
@@ -148,6 +160,24 @@ export default function Calendar() {
   const today = todayISO()
   const dayList = dayOpen ? bookings.filter((b) => bookingCoversDay(b, dayOpen)) : []
 
+  // редовете на таблицата: самостоятелните имоти и по една група за всеки хотел
+  const shownProperties = propertyId === 'all' ? properties : properties.filter((p) => p.id === propertyId)
+  const alone = shownProperties.filter((p) => !hotelNames[p.parent_id])
+  const rowGroups = [
+    ...(alone.length ? [{ key: 'alone', type: 'Самостоятелни имоти', translate: true, rooms: alone }] : []),
+    ...Object.entries(hotelNames)
+      .map(([hid, name]) => ({ key: hid, type: name, rooms: shownProperties.filter((p) => p.parent_id === hid) }))
+      .filter((g) => g.rooms.length),
+  ]
+  const freeRow = view === 'rows' ? freePerDay(shownProperties, bookings, columns) : []
+  const shift = (n) => setStart((s) => toISODate(addDays(fromISODate(s), n)))
+  const rowsRange = `${formatDateBG(columns[0])} – ${formatDateBG(columns[columns.length - 1])}`
+  const openNewFor = (id, iso) => {
+    setEditing(null)
+    setModalDefaults({ check_in: iso, property_id: id })
+    setModalOpen(true)
+  }
+
   return (
     <div>
       <PageHeader
@@ -183,7 +213,32 @@ export default function Calendar() {
           {error && <Alert>{error}</Alert>}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
+            <Segmented
+              label="Изглед на календара"
+              value={view}
+              onChange={setView}
+              options={[
+                { value: 'month', label: 'Месец' },
+                { value: 'rows', label: 'По имоти' },
+              ]}
+            />
+
+            {view === 'rows' && (
+              <div className="flex flex-wrap items-center gap-2">
+                <button onClick={() => shift(-7)} className="icon-btn border border-line-strong bg-card text-ink-soft" aria-label="Назад с една седмица">
+                  <ChevronLeft className="h-4 w-4" />
+                </button>
+                <span className="text-center text-base font-bold">{rowsRange}</span>
+                <button onClick={() => shift(7)} className="icon-btn border border-line-strong bg-card text-ink-soft" aria-label="Напред с една седмица">
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+                <Button variant="secondary" onClick={() => setStart(toISODate(addDays(fromISODate(today), -1)))} className="ml-1">
+                  Днес
+                </Button>
+              </div>
+            )}
+
+            <div className={`flex items-center gap-2 ${view === 'rows' ? 'hidden' : ''}`}>
               <button
                 onClick={goPrev}
                 className="icon-btn border border-line-strong bg-card text-ink-soft"
@@ -221,7 +276,22 @@ export default function Calendar() {
             </Select>
           </div>
 
-          <Card className="overflow-hidden">
+          {view === 'rows' && !loading && (
+            <Timeline
+              label="Календар по имоти"
+              rowTitle="Имот"
+              freeTitle="Свободни"
+              groups={rowGroups}
+              days={columns}
+              today={today}
+              bookings={bookings}
+              free={freeRow}
+              onNew={openNewFor}
+              onEdit={openEditBooking}
+            />
+          )}
+
+          <Card className={`overflow-hidden ${view === 'rows' && !loading ? 'hidden' : ''}`}>
             {loading ? (
               <Spinner />
             ) : (

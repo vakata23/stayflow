@@ -133,10 +133,3 @@ export function translateBookingError(error) {
   }
   return error.message
 }
-
-/** Настанените и предстоящите (по настаняване), после миналите — най-новите първи. rows са наредени по check_in възходящо. */
-export function currentFirst(rows, today) {
-  const current = rows.filter((b) => b.check_out >= today)
-  const past = rows.filter((b) => b.check_out < today).reverse()
-  return [...current, ...past]
-}

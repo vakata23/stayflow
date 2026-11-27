@@ -5,6 +5,7 @@ import { USER } from './seed.mjs'
 
 const base = process.argv[2] || 'http://localhost:4174'
 const routes = [
+  '/guests',
   '/', '/calendar', '/bookings', '/earnings', '/earnings/rules', '/booking-requests', '/cleaning-tasks', '/cleaning-notes', '/pricing',
   '/guest-cards', '/access-codes', '/invoicing', '/notifications', '/profile', '/properties', '/properties/new', '/design',
   '/access', '/privacy', '/terms', '/demo', '/demo/morski-apartament-dve-terasi', '/demo/svetal-apartament-sofia', '/demo/loft-s-tuhlena-stena-plovdiv',
