@@ -184,7 +184,7 @@ export default {
   "Директна": "Direct",
   "Потвърдена": "Confirmed",
   "Чакаща": "Pending",
-  "Отказана": "Declined",
+  "Отказана": "Cancelled",
   "Капаро": "Deposit",
   "Остатък": "Balance",
   "Връщане": "Refund",
