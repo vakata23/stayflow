@@ -104,7 +104,7 @@ const plus = (n) => new Date(Date.now() + n * 86400000).toISOString().slice(0, 1
   await page.reload({ waitUntil: 'load' })
   await page.waitForSelector('.stay-booking input[type="date"]')
   await page.waitForTimeout(500)
-  const today = new Date().toISOString().slice(0, 10)
+  const today = new Date().toLocaleDateString('en-CA')
   await page.locator('.stay-booking input[type="date"]').nth(0).fill(today)
   await page.locator('.stay-booking input[type="date"]').nth(1).fill(plus(3))
   await page.getByRole('button', { name: 'Провери цена' }).click()

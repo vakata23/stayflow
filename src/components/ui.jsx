@@ -9,6 +9,7 @@ import { Loader2, X, AlertCircle, AlertTriangle, CheckCircle2, Info } from 'luci
  */
 
 import { DURATION, prefersReducedMotion } from '../lib/motion'
+import { useBackClose } from '../lib/useBackClose'
 
 export const cx = (...parts) => parts.filter(Boolean).join(' ')
 
@@ -280,6 +281,7 @@ export function Modal({ open, onClose, title, description, size = 'md', variant,
   // за да не се връща фокусът в прозореца (и да не се нулира скролът) при всяко писане.
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  useBackClose(open, () => closeRef.current?.())
 
   useEffect(() => {
     if (!open) return undefined

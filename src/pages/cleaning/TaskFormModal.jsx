@@ -1,3 +1,4 @@
+import { guestsOnly } from '../../lib/blocks'
 import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import { todayISO } from '../../lib/dates'
@@ -53,14 +54,14 @@ export default function TaskFormModal({ open, onClose, onSaved, properties, init
     let cancelled = false
     supabase
       .from('bookings')
-      .select('id, guest_name, check_out')
+      .select('*')
       .eq('property_id', values.property_id)
       .neq('status', 'cancelled')
       .gte('check_out', todayISO())
       .order('check_out')
       .limit(20)
       .then(({ data }) => {
-        if (!cancelled) setCheckouts(data ?? [])
+        if (!cancelled) setCheckouts(guestsOnly(data))
       })
     return () => {
       cancelled = true

@@ -7,6 +7,9 @@ import { groupRooms, timelineDays, dayStats, freePerDay } from '../../lib/hotelL
 import Timeline, { dayLabel } from '../../components/Timeline'
 import { appLocale } from '../../i18n/appLang'
 import { monthName } from '../../lib/localeDates'
+import { loadBalances } from '../../lib/balances'
+import { paymentState } from '../../lib/paymentState'
+import PayLegend from '../../components/PayLegend'
 import { todayISO, addDays, fromISODate, toISODate } from '../../lib/dates'
 import { SOURCE_STYLES, BOOKING_SOURCES } from '../../lib/bookings'
 import { PageHeader, Button, Alert, Spinner, EmptyState } from '../../components/ui'
@@ -24,6 +27,7 @@ export default function HotelCalendar() {
   const [hotel, setHotel] = useState(null)
   const [rooms, setRooms] = useState([])
   const [bookings, setBookings] = useState([])
+  const [balances, setBalances] = useState({})
   const [start, setStart] = useState(() => toISODate(addDays(fromISODate(todayISO()), -1)))
   const [state, setState] = useState('loading') // loading | ready | missing
   const [error, setError] = useState(null)
@@ -64,14 +68,16 @@ export default function HotelCalendar() {
     setError(null)
     const { data, error: err } = await supabase
       .from('bookings')
-      .select('id, property_id, guest_name, check_in, check_out, source, status, num_guests, total_price, commission, tourist_tax, guest_phone, guest_email, notes')
+      .select('*')
       .in('property_id', rooms.map((r) => r.id))
       .neq('status', 'cancelled')
       .lte('check_in', rangeEnd)
-      .gt('check_out', rangeStart)
+      .gte('check_out', rangeStart)
     if (seq !== loadSeq.current) return
     if (err) setError('Неуспешно зареждане на резервациите: ' + err.message)
     setBookings(data ?? [])
+    const rows = await loadBalances(data)
+    if (seq === loadSeq.current) setBalances(rows)
   }, [rooms, rangeStart, rangeEnd])
 
   useEffect(() => {
@@ -165,6 +171,7 @@ export default function HotelCalendar() {
               today={today}
               bookings={bookings}
               free={free}
+              payState={(b) => paymentState(b, balances[b.id])}
               onNew={openNew}
               onEdit={openEdit}
             />
@@ -181,6 +188,7 @@ export default function HotelCalendar() {
                 <span className="h-2.5 w-2.5 rounded-sm bg-card ring-2 ring-inset ring-ink-muted" />
                 Чакаща (само контур)
               </span>
+              <PayLegend />
             </div>
           </>
         )}

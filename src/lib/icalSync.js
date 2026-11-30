@@ -4,12 +4,14 @@
  * Тества се в scripts/test-ical-sync.mjs.
  */
 import { detectSource } from './ical.js'
+import { MOVED_MARK, MOVED_RE, markMoved } from './syncMarks.js'
 
 export const SYNC_NOTE = 'Импортирана от '
 
 /** Кратък резултат за дневника на календара: „+2 ~1 -0“, „!1“ — застъпвания, „empty“ — празен календар. */
 export const syncSummary = (r) => `+${r.added} ~${r.updated} -${r.cancelled}${r.conflicts.length ? ` !${r.conflicts.length}` : ''}${r.emptyFeed ? ' empty' : ''}`
 export const CANCELLED_MARK = '[отменена при синхронизация]'
+export { MOVED_MARK, markMoved }
 
 /**
  * Бележките на внесена резервация: system — по което синхронизацията я познава, own — написаното от собственика.
@@ -18,6 +20,8 @@ export const CANCELLED_MARK = '[отменена при синхронизаци
 export function splitSyncNote(notes) {
   let own = String(notes ?? '')
   const system = []
+  const was = own.match(MOVED_RE)
+  if (was) own = own.replace(was[0], '')
   const from = own.match(/Импортирана от \S+/)
   if (from) {
     system.push(from[0])
@@ -27,7 +31,8 @@ export function splitSyncNote(notes) {
       own = own.replace(CANCELLED_MARK, '')
     }
   }
-  return { system: system.join(' '), own: own.trim() }
+  // отметката за преместване не се връща в system: щом собственикът запише резервацията, тя е прегледана
+  return { system: system.join(' '), own: own.trim(), ...(was ? { moved: { from: was[1], to: was[2] } } : {}) }
 }
 export const joinSyncNote = (system, own, statusChanged = false) =>
   [statusChanged ? String(system ?? '').replace(CANCELLED_MARK, '').trim() : system, String(own ?? '').trim()].filter(Boolean).join('\n')
@@ -76,7 +81,14 @@ export function planIcalSync({ events, existing, url, today, otherUrls = [] }) {
     }
     const moved = b.check_in !== ev.start || b.check_out !== ev.end
     if (moved && b.check_out >= today && ev.end >= today) {
-      update.push({ id: b.id, kind: 'dates', start: ev.start, end: ev.end, patch: { check_in: ev.start, check_out: ev.end } })
+      update.push({
+        id: b.id,
+        kind: 'dates',
+        start: ev.start,
+        end: ev.end,
+        was: { from: b.check_in, to: b.check_out },
+        patch: { check_in: ev.start, check_out: ev.end, notes: markMoved(b.notes, b.check_in, b.check_out) },
+      })
     } else unchanged++
   }
   const cancel = gone.map((b) => ({ id: b.id, patch: { status: 'cancelled', notes: `${b.notes ?? ''} ${CANCELLED_MARK}`.trim() } }))
@@ -90,6 +102,7 @@ const BLOCK_RE = /not available|unavailable|closed|blocked/i
 
 /**
  * db = { list() → { data, error }, update(id, patch) → { error }, insert(row) → { error } } за един имот.
+ * moveCleaning(id, oldCheckOut, newCheckOut) — незавършеното почистване за деня на напускане се мести с него.
  * По избор: elsewhere(uids) → { data: [{ external_uid, notes }] } — резервации с тези идентификатори в ДРУГ имот
  * (преместени от собственика); ownSameDates(start, end) → true, ако тук има въведена на ръка резервация със същите дати.
  * Първо отменя (освобождава дати), после мести, накрая добавя. Сблъсък с друга резервация се отчита, не се записва.
@@ -110,7 +123,10 @@ export async function runIcalSync(db, { propertyId, url, events, today, otherUrl
     if (isClash(e)) result.conflicts.push({ start: u.start, end: u.end })
     else if (e) throw e
     else if (u.kind === 'uid') result.unchanged++
-    else result.updated++
+    else {
+      result.updated++
+      if (u.was && u.was.to !== u.end) await db.moveCleaning?.(u.id, u.was.to, u.end)
+    }
   }
   const source = detectSource(url)
   // резервация от този календар, преместена в друг имот, не се създава втори път

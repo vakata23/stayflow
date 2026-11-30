@@ -1,3 +1,4 @@
+import { guestsOnly } from './blocks.js'
 import { supabase } from './supabase'
 import { declarationState, attentionCounts } from './declarationLogic'
 
@@ -120,16 +121,17 @@ export async function loadDeclarationItems(today) {
     supabase.from('properties').select('id, name').in('id', ids),
     supabase
       .from('bookings')
-      .select('id, property_id, guest_name, check_in, check_out, total_price, source, status')
+      .select('*')
       .in('property_id', ids)
       .order('check_out', { ascending: false }),
   ])
-  const bookingIds = (bookings ?? []).map((b) => b.id)
+  const stays = guestsOnly(bookings)
+  const bookingIds = stays.map((b) => b.id)
   const { data: decls } = bookingIds.length ? await supabase.from('stay_declarations').select('*').in('booking_id', bookingIds) : { data: [] }
   const declBy = Object.fromEntries((decls ?? []).map((d) => [d.booking_id, d]))
   const regBy = Object.fromEntries(regs.map((r) => [r.property_id, r]))
   const nameBy = Object.fromEntries((props ?? []).map((p) => [p.id, p.name]))
-  return (bookings ?? []).map((b) => ({
+  return stays.map((b) => ({
     booking: b,
     decl: declBy[b.id] ?? null,
     registry: regBy[b.property_id],

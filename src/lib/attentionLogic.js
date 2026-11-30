@@ -62,6 +62,8 @@ export function buildAttentionItems({
   calendarsFailedProperty = null,
   calendarClashes = 0,
   calendarClashProperty = null,
+  movedBookings = 0,
+  movedBookingId = null,
 }) {
   const items = []
   if (pendingRequests > 0) {
@@ -83,6 +85,16 @@ export function buildAttentionItems({
       count: calendarClashes,
       title: 'Застъпване при внос от календар',
       detail: 'Проверете датите в имота — възможна е двойна резервация.',
+    })
+  }
+  if (movedBookings > 0) {
+    items.push({
+      key: 'moved',
+      to: movedBookingId ? `/bookings?focus=${movedBookingId}` : '/bookings',
+      tone: 'warning',
+      count: movedBookings,
+      title: movedBookings === 1 ? 'Преместена от календар резервация' : `${movedBookings} преместени от календар резервации`,
+      detail: 'Датите са сменени. Проверете цената, плащанията и почистването и запазете.',
     })
   }
   if (calendarsFailed > 0) {

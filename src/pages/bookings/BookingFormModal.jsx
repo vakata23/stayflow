@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
 import { nightsBetween, formatDateBG, addDays, fromISODate, toISODate } from '../../lib/dates'
 import { splitSyncNote, joinSyncNote } from '../../lib/icalSync'
+import { hasBlocks, isBlock, BLOCK_NAME } from '../../lib/blocks'
 import { fetchPropertySettings, DEFAULT_SETTINGS } from '../../lib/propertySettings'
 import {
   BOOKING_SOURCES,
@@ -12,7 +13,7 @@ import {
   suggestCommission,
   suggestTouristTax,
 } from '../../lib/bookings'
-import { Field, Input, Textarea, Select, Button, Alert } from '../../components/ui'
+import { Field, Input, Textarea, Select, Button, Alert, Segmented } from '../../components/ui'
 import PaymentsSection from './PaymentsSection'
 import DeclarationSection, { emptyDeclaration, validateDeclaration } from './DeclarationSection'
 import { loadRegistry, loadDeclaration, saveDeclaration } from '../../lib/registry'
@@ -63,7 +64,15 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
   const touristTaxTouched = useRef(false)
 
   const isEdit = Boolean(initial?.id)
-  const syncNote = splitSyncNote(initial?.notes).system
+  const { system: syncNote, moved } = splitSyncNote(initial?.notes)
+  // блокирани дати (миграция 023): само имот, дати и бележка
+  const [block, setBlock] = useState(false)
+  const [blocksOn, setBlocksOn] = useState(false)
+  useEffect(() => {
+    if (!open) return
+    setBlock(isBlock(initial) || Boolean(defaults?.is_block))
+    hasBlocks().then(setBlocksOn)
+  }, [open, initial?.id, defaults?.is_block])
 
   useEffect(() => {
     if (!open) return
@@ -232,20 +241,20 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
     setError(null)
 
     if (!values.property_id) return setError('Изберете имот.')
-    if (!values.guest_name.trim()) return setError('Името на госта е задължително.')
+    if (!block && !values.guest_name.trim()) return setError('Името на госта е задължително.')
     if (!values.check_in || !values.check_out) return setError('Попълнете двете дати.')
     if (values.check_out <= values.check_in) {
       return setError('Датата на напускане трябва да е след датата на настаняване.')
     }
 
     const property = properties.find((p) => p.id === values.property_id)
-    if (property && Number(values.num_guests) > property.max_guests) {
+    if (!block && property && Number(values.num_guests) > property.max_guests) {
       return setError(
         `Имотът побира максимум ${property.max_guests} гости, а сте въвели ${values.num_guests}.`
       )
     }
 
-    if (!Number.isInteger(Number(values.num_guests)) || Number(values.num_guests) < 1) {
+    if (!block && (!Number.isInteger(Number(values.num_guests)) || Number(values.num_guests) < 1)) {
       return setError('Въведете брой гости (поне 1).')
     }
 
@@ -253,7 +262,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
       return setError('Има написана сума за плащане, която не е добавена. Натиснете „Добави плащане“ или изчистете полето.')
     }
 
-    if (greek) {
+    if (greek && !block) {
       const declError = validateDeclaration(decl)
       if (declError) return setError(declError)
     }
@@ -271,7 +280,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
         if (conflict) {
           setSaving(false)
           return setError(
-            `Периодът се застъпва с резервация на ${conflict.guest_name} ` +
+            (conflict.guest_name === BLOCK_NAME ? 'Периодът се застъпва с блокирани дати ' : `Периодът се застъпва с резервация на ${conflict.guest_name} `) +
               `(${formatDateBG(conflict.check_in)} – ${formatDateBG(conflict.check_out)}).`
           )
         }
@@ -295,6 +304,10 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
         notes: joinSyncNote(syncNote, values.notes, isEdit && values.status !== initial.status) || null,
       }
 
+      if (block) {
+        Object.assign(payload, { is_block: true, guest_name: BLOCK_NAME, guest_phone: null, guest_email: null, num_guests: 1, total_price: null, commission: 0, tourist_tax: 0, source: 'manual', status: 'confirmed' })
+      }
+
       // Втора защита: ако базата отхвърли записа (състезателна заявка),
       // грешката се превежда в разбираемо съобщение.
       const { data: saved, error } = isEdit
@@ -305,7 +318,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
 
       // Гърция: данните за декларацията се пишат след резервацията (имат нейния номер).
       // Ако този запис пропадне, резервацията вече е записана — екранът „Декларации“ ще покаже, че липсват данни.
-      if (greek && saved?.id) await saveDeclaration(saved.id, decl).catch((err) => console.error('Declaration:', err))
+      if (greek && !block && saved?.id) await saveDeclaration(saved.id, decl).catch((err) => console.error('Declaration:', err))
 
       onSaved()
       onClose()
@@ -332,7 +345,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
       <div ref={dlg.ref} {...dlg.props} className="outline-none relative w-full max-w-2xl rounded-2xl border border-line bg-card shadow-xl">
         <header className="border-b border-line px-6 py-4">
           <h2 id={dlg.titleId} className="text-lg font-bold">
-            {isEdit ? 'Редакция на резервация' : 'Нова резервация'}
+            {block ? (isEdit ? 'Редакция на блокирани дати' : 'Блокиране на дати') : isEdit ? 'Редакция на резервация' : 'Нова резервация'}
           </h2>
         </header>
 
@@ -341,6 +354,24 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             <div ref={errorRef}>
               <Alert>{error}</Alert>
             </div>
+          )}
+
+          {blocksOn && !isEdit && (
+            <Segmented
+              label="Какво добавяте"
+              value={block ? 'block' : 'booking'}
+              onChange={(v) => setBlock(v === 'block')}
+              options={[
+                { value: 'booking', label: 'Резервация' },
+                { value: 'block', label: 'Блокирани дати' },
+              ]}
+            />
+          )}
+          {block && <p className="text-sm text-ink-soft">Дните стават заети: гостите не могат да ги поискат и Airbnb и Booking.com ги получават като заети. Не се броят за приход.</p>}
+          {moved && (
+            <Alert kind="warning" title="Датите са сменени от външния календар">
+              {`Преди: ${formatDateBG(moved.from)} – ${formatDateBG(moved.to)}. Проверете цената, плащанията и почистването и запазете.`}
+            </Alert>
           )}
 
           <Field label="Имот" required>
@@ -354,6 +385,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             </Select>
           </Field>
 
+          {!block && (
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Име на госта" required>
               <Input value={values.guest_name} onChange={set('guest_name')} placeholder="Иван Петров" />
@@ -368,13 +400,14 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
               <Input type="number" min={1} value={values.num_guests} onChange={set('num_guests')} />
             </Field>
           </div>
+          )}
 
           <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Настаняване" required>
+            <Field label={block ? 'От' : 'Настаняване'} required>
               <Input type="date" value={values.check_in} onChange={set('check_in')} />
             </Field>
             <Field
-              label="Напускане"
+              label={block ? 'До (свободен от този ден)' : 'Напускане'}
               required
               hint={nights > 0 ? `${nights} ${nights === 1 ? 'нощувка' : 'нощувки'}` : undefined}
             >
@@ -382,6 +415,8 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             </Field>
           </div>
 
+          {!block && (
+          <>
           <div className="grid gap-5 sm:grid-cols-3">
             <Field label="Обща цена (€)" hint={priceStale ? 'Датите са сменени, а цената е същата — проверете я.' : undefined}>
               <Input
@@ -446,11 +481,14 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             </div>
           </div>
 
+          </>
+          )}
+
           <Field label="Бележки" hint={syncNote ? 'Резервацията е внесена от външен календар. Тук са само вашите бележки.' : undefined}>
             <Textarea rows={3} value={values.notes} onChange={set('notes')} placeholder="Късно настаняване, домашен любимец…" />
           </Field>
 
-          {greek && (
+          {greek && !block && (
             <DeclarationSection
               booking={values}
               decl={decl}
@@ -461,7 +499,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             />
           )}
 
-          {isEdit && (
+          {isEdit && !block && (
             <PaymentsSection
               bookingId={initial.id}
               onChange={setPayments}
@@ -471,15 +509,21 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
               }}
             />
           )}
-          {isEdit && initial.status !== 'cancelled' && <GuestShare booking={initial} payments={payments} />}
+          {isEdit && !block && initial.status !== 'cancelled' && <GuestShare booking={initial} payments={payments} />}
 
           {confirmDelete && (
             <div role="alertdialog" aria-label="Изтриване на резервация" className="rounded-xl border border-danger bg-danger-soft p-4 text-sm text-ink">
-              <p className="font-medium">
-                Изтриване на резервацията на <span translate="no">{initial.guest_name}</span> (
-                {formatDateBG(initial.check_in)} – {formatDateBG(initial.check_out)})?
-              </p>
-              <p className="mt-1">
+              {block ? (
+                <p className="font-medium">
+                  Отблокиране на дните ({formatDateBG(initial.check_in)} – {formatDateBG(initial.check_out)})?
+                </p>
+              ) : (
+                <p className="font-medium">
+                  Изтриване на резервацията на <span translate="no">{initial.guest_name}</span> (
+                  {formatDateBG(initial.check_in)} – {formatDateBG(initial.check_out)})?
+                </p>
+              )}
+              <p className={block ? 'hidden' : 'mt-1'}>
                 {payments?.length
                   ? `Заедно с нея се изтриват и плащанията по нея: ${payments.length}. Това не може да се върне.`
                   : 'Това не може да се върне.'}{' '}
@@ -509,7 +553,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
                 Отказ
               </Button>
               <Button type="submit" loading={saving}>
-                {isEdit ? 'Запази' : 'Създай резервация'}
+                {isEdit ? 'Запази' : block ? 'Блокирай дните' : 'Създай резервация'}
               </Button>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { monthGrid, toISODate, todayISO } from '../../lib/dates'
 import { addMonths, startOfMonth, endOfMonth } from '../../lib/earnings'
 import { useStayLang, weekdayLabels, monthTitle } from './i18n'
 import { pickRange } from './calendarPick'
+import { formatDate } from '../../lib/localeDates'
 
 const MAX_OFFSET = 16 // до година и половина напред
 
@@ -72,12 +73,23 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
   // във вградения вид се вижда един месец: в последните му дни започваме от следващия
   const [offset, setOffset] = useState(() => (compact && endOfMonth(new Date()).getDate() - new Date().getDate() < 7 ? 1 : 0))
   const [failed, setFailed] = useState(false)
+  const [movedTo, setMovedTo] = useState('') // новото настаняване, когато докосването го е преместило заради заета нощ
   const [busySet, setBusySet] = useState(new Set())
   const [loading, setLoading] = useState(true)
   const first = addMonths(startOfMonth(new Date()), offset)
   const second = addMonths(first, 1)
   const from = toISODate(first)
   const to = toISODate(endOfMonth(second))
+
+  // въведена от полето дата: календарът отива на нейния месец
+  useEffect(() => {
+    if (!checkIn) return setMovedTo('')
+    const now = startOfMonth(new Date())
+    const target = (Number(checkIn.slice(0, 4)) - now.getFullYear()) * 12 + Number(checkIn.slice(5, 7)) - 1 - now.getMonth()
+    if (Number.isFinite(target) && target >= 0 && target <= MAX_OFFSET + 1) {
+      setOffset((o) => (target >= o && target <= o + (compact ? 0 : 1) ? o : Math.min(MAX_OFFSET, target)))
+    }
+  }, [checkIn, compact])
 
   useEffect(() => {
     let cancelled = false
@@ -108,6 +120,7 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
   const onDay = onPick
     ? (iso) => {
         const next = pickRange({ checkIn, checkOut }, iso, busySet)
+        setMovedTo(checkIn && !checkOut && iso > checkIn && !next.checkOut && next.checkIn !== checkIn ? next.checkIn : '')
         onPick(next.checkIn, next.checkOut)
       }
     : null
@@ -141,6 +154,11 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
       {onPick && (
         <p className="stay-cal-note" aria-live="polite">
           {checkIn && !checkOut ? t('calPickOut') : t('calPick')}
+        </p>
+      )}
+      {onPick && movedTo && movedTo === checkIn && !checkOut && (
+        <p className="stay-cal-note" role="status">
+          <strong>{t('calMoved', { date: formatDate(locale, new Date(`${movedTo}T12:00:00Z`), { day: 'numeric', month: 'long', timeZone: 'UTC' }) })}</strong>
         </p>
       )}
       {onPick && stayNights > 30 && (

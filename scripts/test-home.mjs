@@ -48,10 +48,10 @@ ok('множествено число: 2 нови заявки от гости',
 {
   const { readFileSync } = await import('node:fs')
   const panel = readFileSync(new URL('../src/components/AttentionPanel.jsx', import.meta.url), 'utf8')
-  const every = buildAttentionItems({ pendingRequests: 1, unpaidCount: 1, incompleteBookings: 1, overdueCleaning: 1, declarationsOverdue: 1, declarationsDue: 1, declarationsDataSoon: 1, arrivalsTomorrow: 1, safetyExpired: 1, calendarsFailed: 1, calendarClashes: 1 })
+  const every = buildAttentionItems({ pendingRequests: 1, unpaidCount: 1, incompleteBookings: 1, overdueCleaning: 1, declarationsOverdue: 1, declarationsDue: 1, declarationsDataSoon: 1, arrivalsTomorrow: 1, safetyExpired: 1, calendarsFailed: 1, calendarClashes: 1, movedBookings: 1 })
   const lines = panel.split(String.fromCharCode(10)).map((l) => l.trim())
   const missing = every.map((i) => i.key).filter((k) => !lines.some((l) => l.startsWith(k + ':') || l.startsWith(String.fromCharCode(39) + k + String.fromCharCode(39) + ':')))
-  ok('всеки вид ред в „Чака вас“ има икона', every.length === 11 && missing.length === 0, every.length + ' · ' + missing.join())
+  ok('всеки вид ред в „Чака вас“ има икона', every.length === 12 && missing.length === 0, every.length + ' · ' + missing.join())
 }
 ok('единствено число: Нова заявка от гост', buildAttentionItems({ pendingRequests: 1 })[0].title === 'Нова заявка от гост')
 ok('единствено: Гост с неплатен остатък / Просрочено почистване / Резервация от платформа без цена',

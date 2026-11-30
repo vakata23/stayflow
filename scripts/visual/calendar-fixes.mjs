@@ -40,6 +40,7 @@ for (const width of [1440, 390]) {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   const open = async (path) => {
+    await page.waitForTimeout(500) // току-що затворен прозорец да си върне записа в историята
     await page.goto(`${base}${path}`, { waitUntil: 'load' })
     await page.waitForTimeout(1400)
   }

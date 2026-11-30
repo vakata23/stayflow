@@ -1,3 +1,4 @@
+import { guestsOnly } from '../../lib/blocks'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Building2, Plus, Users, MapPin, CalendarCheck, BedDouble } from 'lucide-react'
@@ -101,13 +102,13 @@ export default function PropertiesList() {
       const today = new Date().toISOString().slice(0, 10)
       const { data: bookings } = await supabase
         .from('bookings')
-        .select('property_id')
+        .select('*')
         .eq('status', 'confirmed')
         .gte('check_out', today)
 
       if (cancelled) return
       const counts = {}
-      for (const b of bookings ?? []) {
+      for (const b of guestsOnly(bookings)) {
         counts[b.property_id] = (counts[b.property_id] ?? 0) + 1
       }
       // резервациите на стаите се броят към хотела

@@ -1,3 +1,4 @@
+import { guestsOnly } from '../../lib/blocks'
 import { useEffect, useState, useCallback } from 'react'
 import { Link } from 'react-router-dom'
 import { FileText, Plus, Building2, Download, Loader2 } from 'lucide-react'
@@ -32,7 +33,7 @@ export default function Invoicing() {
         .order('created_at', { ascending: false }),
       supabase
         .from('bookings')
-        .select('id, property_id, guest_name, guest_phone, guest_email, check_in, check_out, total_price')
+        .select('*')
         .neq('status', 'cancelled')
         .order('check_in', { ascending: false }),
       supabase.from('properties').select('id, name').order('name'),
@@ -40,7 +41,7 @@ export default function Invoicing() {
 
     if (invRes.error) setError('Неуспешно зареждане: ' + invRes.error.message)
     setInvoices(invRes.data ?? [])
-    setBookings(bookRes.data ?? [])
+    setBookings(guestsOnly(bookRes.data))
     setProperties(propRes.data ?? [])
     setLoading(false)
   }, [])

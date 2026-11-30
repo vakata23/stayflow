@@ -1,3 +1,4 @@
+import { guestsOnly } from '../lib/blocks'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Copy, MessageCircle, Send } from 'lucide-react'
@@ -84,7 +85,7 @@ export default function Messages() {
     Promise.all([
       supabase
         .from('bookings')
-        .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status, guest_token')
+        .select('*')
         .neq('status', 'cancelled')
         .gte('check_out', from)
         .order('check_in')
@@ -94,13 +95,13 @@ export default function Messages() {
       wanted
         ? supabase
             .from('bookings')
-            .select('id, property_id, guest_name, guest_phone, check_in, check_out, total_price, tourist_tax, source, status, guest_token')
+            .select('*')
             .eq('id', wanted)
             .maybeSingle()
         : Promise.resolve({ data: null }),
     ]).then(([b, p, one]) => {
       if (off) return
-      const rows = b.data ?? []
+      const rows = guestsOnly(b.data)
       setBookings(one?.data && !rows.some((x) => x.id === one.data.id) ? [one.data, ...rows] : rows)
       setProperties(p.data ?? [])
     })

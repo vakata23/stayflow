@@ -141,6 +141,7 @@ export default {
   errTooFar: 'Puteți rezerva cu cel mult doi ani înainte.',
   calError: 'Disponibilitatea nu s-a încărcat. Verificați prețul pentru datele dvs. ca să vedeți dacă sunt libere.',
   calLong: 'Ați ales {nights}. Verificați datele.',
+  calMoved: 'Între cele două date există o noapte ocupată, de aceea sosirea s-a mutat la {date}.',
   calToPrice: 'Vezi prețul',
   'hotel.tooMany': 'Nicio cameră nu primește atâția oaspeți. Micșorați numărul sau trimiteți câte o cerere pentru fiecare cameră.',
   errTooLong: 'Sejurul este prea lung, cel mult 365 de nopți.',

@@ -1,3 +1,4 @@
+import { guestsOnly } from '../../lib/blocks'
 import { useEffect, useState, useCallback } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { BookMarked, Plus, ArrowUpDown, Filter, AlertTriangle, Search, Download } from 'lucide-react'
@@ -122,7 +123,8 @@ export default function BookingsList() {
     const [{ data, error }] = await Promise.all([query, refreshIncompleteCount()])
     if (error) setError('Неуспешно зареждане: ' + error.message)
     // по подразбиране най-отгоре са настанените и предстоящите, а миналите — след тях
-    setBookings(sortAsc && !from && !to ? currentFirst(data ?? [], todayISO()) : (data ?? []))
+    const rows = guestsOnly(data) // блокираните дати се виждат и махат от календара
+    setBookings(sortAsc && !from && !to ? currentFirst(rows, todayISO()) : rows)
     setLoading(false)
   }, [propertyId, status, from, to, sortAsc, incompleteOnly, refreshIncompleteCount])
 

@@ -21,6 +21,7 @@ const unmatched = new Set()
 const writes = []
 let missing019 = false // true → колоните parent_id/room_type и функциите за хотел „не съществуват“ (миграция 019 непусната)
 let missing018 = false // true → таблицата за безопасност и колоните за надбавки „не съществуват“ (миграция 018 непусната)
+let missing023 = false // true → колоната is_block „не съществува“ (миграция 023 непусната)
 let missing022 = false // true → календарите, имейлите и новите колони „не съществуват“ (миграция 022 непусната)
 let mailReady = false // дали „сървърът“ има ключ за имейли
 
@@ -71,6 +72,7 @@ function applyFilter(rows, col, spec) {
     case 'lt': return rows.filter((r) => cmp(r[col], val) < 0)
     case 'lte': return rows.filter((r) => cmp(r[col], val) <= 0)
     case 'in': { const set = val.replace(/^\(|\)$/g, '').split(',').map((s) => s.replace(/^"|"$/g, '')); return rows.filter((r) => set.includes(String(r[col]))) }
+    case 'ilike': { const re = new RegExp('^' + val.split(/[%*]/).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$', 'is'); return rows.filter((r) => re.test(String(r[col] ?? ''))) }
     case 'is': return rows.filter((r) => (val === 'null' ? r[col] == null : String(r[col]) === val))
     case 'not': { const d = val.indexOf('.'); const inner = applyFilter(rows, col, val.slice(0, d) + '.' + val.slice(d + 1)); return rows.filter((r) => !inner.includes(r)) }
     default: return rows
@@ -105,6 +107,7 @@ async function rest(req, res, url, table) {
   if (missing019 && table === 'properties' && url.searchParams.has('parent_id')) return send(res, 400, { code: '42703', message: 'column properties.parent_id does not exist' })
   if (missing022 && (table === 'property_calendars' || table === 'guest_messages')) return send(res, 404, { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` })
   if (missing022 && table === 'property_settings' && /auto_messages/.test(url.search)) return send(res, 400, { code: '42703', message: 'column property_settings.auto_messages does not exist' })
+  if (missing023 && table === 'bookings' && /is_block/.test(url.search)) return send(res, 400, { code: '42703', message: 'column bookings.is_block does not exist' })
   const rows0 = TABLES[table]
   if (!rows0) { unmatched.add('table:' + table); return send(res, 200, []) }
   if (req.method === 'POST' || req.method === 'PATCH' || req.method === 'DELETE') {
@@ -189,6 +192,19 @@ const server = http.createServer(async (req, res) => {
       if (st === 'missing') accessMissing = true
       else if (ACCESS_STATES[st]) { accessState = st; accessMissing = false }
       return send(res, 200, { state: accessState, missing: accessMissing })
+    }
+    if (p === '/__mock/m023') {
+      missing023 = url.searchParams.get('missing') === '1'
+      for (const x of TABLES.bookings) { if (missing023) delete x.is_block; else x.is_block ??= false }
+      // ?block=1 — блокирани дати на първия имот (след 25 дни); ?moved=1 — четвъртата резервация е преместена от календар
+      const BLOCK_ID = '41000099-0000-4000-8000-000000000099'
+      const at = TABLES.bookings.findIndex((x) => x.id === BLOCK_ID)
+      if (at >= 0) TABLES.bookings.splice(at, 1)
+      const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return d.toLocaleDateString('en-CA') }
+      if (url.searchParams.get('block') === '1') TABLES.bookings.push({ ...TABLES.bookings[0], id: BLOCK_ID, property_id: TABLES.properties[0].id, guest_name: 'Блокирани дати', guest_phone: null, guest_email: null, check_in: day(25), check_out: day(28), num_guests: 1, total_price: null, commission: 0, tourist_tax: 0, source: 'manual', status: 'confirmed', notes: 'Боядисване', is_block: true, external_uid: null })
+      const shifted = TABLES.bookings[3]
+      shifted.notes = url.searchParams.get('moved') === '1' ? `Импортирана от https://www.airbnb.com/calendar/ical/9.ics [преместена от ${day(-3)} – ${day(1)}]` : null
+      return send(res, 200, { missing: missing023 })
     }
     if (p === '/__mock/m022') {
       // ?missing=1 — миграция 022 непусната; ?data=1 — два календара, включени имейли и дневник; ?mail=1 — свързана услуга за имейли

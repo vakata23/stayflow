@@ -1,3 +1,4 @@
+import { guestsOnly } from '../lib/blocks'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { LogIn, LogOut, Building2, Plus, Moon } from 'lucide-react'
@@ -156,7 +157,7 @@ export default function Dashboard() {
         supabase.from('properties').select('id, name').order('name'),
         supabase
           .from('bookings')
-          .select('id, property_id, guest_name, check_in, check_out, source, status')
+          .select('*')
           .neq('status', 'cancelled')
           .lte('check_in', horizon)
           .gte('check_out', today)
@@ -169,7 +170,7 @@ export default function Dashboard() {
       if (bookingsRes.error) setError('Неуспешно зареждане: ' + bookingsRes.error.message)
 
       setProperties(propsRes.data ?? [])
-      setBookings(bookingsRes.data ?? [])
+      setBookings(guestsOnly(bookingsRes.data))
       setAttention(attentionFacts)
       setChecklist(checklistFacts)
       setLoading(false)

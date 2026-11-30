@@ -1,3 +1,4 @@
+import { guestsOnly } from '../../lib/blocks'
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { ArrowLeft, Building2, Trash2, CalendarDays, Sparkles } from 'lucide-react'
@@ -31,15 +32,15 @@ function UpcomingBookings({ propertyId, reloadKey }) {
 
     supabase
       .from('bookings')
-      .select('id, guest_name, check_in, check_out, status')
+      .select('*')
       .eq('property_id', propertyId)
       .neq('status', 'cancelled')
       .gte('check_out', today)
       .order('check_in', { ascending: true })
-      .limit(5)
+      .limit(20)
       .then(({ data }) => {
         if (cancelled) return
-        setBookings(data ?? [])
+        setBookings(guestsOnly(data).slice(0, 5))
         setLoading(false)
       })
 

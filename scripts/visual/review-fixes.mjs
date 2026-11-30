@@ -61,6 +61,8 @@ for (const width of [1440, 390]) {
   await dates.nth(1).fill('')
 
   const next = guest.getByRole('button', { name: 'Следващи месеци' })
+  const prev = guest.getByRole('button', { name: 'Предишни месеци' })
+  for (let i = 0; i < 18 && !(await prev.isDisabled()); i++) await prev.click()
   ok(L('календарът има стрелки; назад от текущия месец е изключено'), (await next.count()) === 1 && (await guest.getByRole('button', { name: 'Предишни месеци' }).isDisabled()))
   for (let i = 0; i < 6; i++) await next.click()
   await guest.waitForTimeout(500)
@@ -100,6 +102,7 @@ for (const width of [1440, 390]) {
   owner.on('pageerror', (e) => errors.push(e.message))
   await owner.addInitScript((s) => { try { localStorage.setItem('sb-localhost-auth-token', JSON.stringify(s)); localStorage.setItem('stayflow.autoSetupSeen', '1'); localStorage.setItem('stayflow.consent', JSON.stringify({ v: 1, choice: 'necessary', at: new Date().toISOString() })); localStorage.setItem('stayflow.appLang', 'bg'); localStorage.removeItem('stayflow.stayLang') } catch {} }, session)
   await fetch(`${base}/__mock/writes?clear=1`)
+  await owner.waitForTimeout(500)
   await owner.goto(`${base}/bookings`, { waitUntil: 'load' })
   await owner.waitForTimeout(1500)
   await owner.getByPlaceholder('Име, телефон или имейл').fill('Мария Петрова')
@@ -131,6 +134,8 @@ for (const width of [1440, 390]) {
   await owner.waitForTimeout(400)
   ok(L('„Отказ“ затваря'), (await title.count()) === 0)
 
+  await owner.waitForTimeout(500)
+
   await owner.goto(`${base}/calendar`, { waitUntil: 'load' })
   await owner.waitForTimeout(1500)
   const todayCell = owner.locator('.grid-cols-7 span.bg-accent').first()
@@ -143,7 +148,9 @@ for (const width of [1440, 390]) {
   await owner.waitForTimeout(500)
   await owner.getByRole('button', { name: 'Следващ месец' }).click()
   const shown = await owner.locator('span.text-base.font-bold').first().innerText()
+  await owner.waitForTimeout(500)
   await owner.goto(`${base}/bookings`, { waitUntil: 'load' })
+  await owner.waitForTimeout(500)
   await owner.goto(`${base}/calendar`, { waitUntil: 'load' })
   await owner.waitForTimeout(1200)
   ok(L('календарът помни месеца след връщане'), (await owner.locator('span.text-base.font-bold').first().innerText()) === shown, shown)
@@ -158,6 +165,7 @@ for (const width of [1440, 390]) {
   await title.or(owner.locator('h2', { hasText: 'Нова резервация' })).first().waitFor({ timeout: 8000 }).catch(() => {})
   ok(L('празна клетка отваря нова резервация с попълнен имот и дата'), (await owner.locator('h2', { hasText: 'Нова резервация' }).count()) === 1 && (await owner.locator('input[type=date]').first().inputValue()) !== '')
   await owner.getByRole('button', { name: 'Отказ', exact: true }).click()
+  await owner.waitForTimeout(500)
   await owner.goto(`${base}/calendar`, { waitUntil: 'load' })
   await owner.waitForTimeout(1200)
   ok(L('изгледът „По имоти“ се помни'), (await owner.getByRole('table', { name: 'Календар по имоти' }).count()) === 1)
@@ -165,6 +173,7 @@ for (const width of [1440, 390]) {
   await owner.getByRole('button', { name: 'Месец', exact: true }).click()
 
   /* гости */
+  await owner.waitForTimeout(500)
   await owner.goto(`${base}/guests`, { waitUntil: 'load' })
   await owner.waitForTimeout(1500)
   const items = owner.locator('main ul.space-y-3 > li')

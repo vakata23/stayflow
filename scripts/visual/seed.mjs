@@ -60,7 +60,7 @@ const properties = [
 const b = (n, property_id, guest_name, inOff, outOff, source, status, total, commission, guests = 2, extra = {}) => ({
   id: id(n), property_id, guest_name, guest_phone: '+359 88 ' + String(1000000 + n * 7919).slice(0, 3) + ' ' + String(1000 + n * 37), guest_email: null,
   check_in: iso(inOff), check_out: iso(outOff), num_guests: guests, total_price: total, source, status, notes: null,
-  created_at: ts(inOff - 20), external_uid: null, commission, tourist_tax: guests * (outOff - inOff) * 2, ...extra,
+  created_at: ts(inOff - 20), external_uid: null, is_block: false, commission, tourist_tax: guests * (outOff - inOff) * 2, ...extra,
 })
 
 const bookings = [

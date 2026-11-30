@@ -70,6 +70,9 @@ export async function syncAllCalendars({ supabaseUrl, serviceKey, today, budgetM
           }
           return { data }
         },
+        moveCleaning: async (id, from, to) => {
+          await rest(`cleaning_tasks?booking_id=eq.${id}&due_date=eq.${from}&status=neq.done`, { method: 'PATCH', body: { due_date: to } })
+        },
         ownSameDates: async (from, to) => {
           const res = await rest(`bookings?property_id=eq.${propertyId}&external_uid=is.null&status=neq.cancelled&check_in=eq.${from}&check_out=eq.${to}&select=id&limit=1`)
           return res.ok && (await res.json()).length > 0

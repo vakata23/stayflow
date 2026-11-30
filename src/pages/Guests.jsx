@@ -1,3 +1,4 @@
+import { guestsOnly } from '../lib/blocks'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Download, Mail, MessageCircle, Phone, Search, Send, Users } from 'lucide-react'
@@ -17,11 +18,11 @@ async function loadAll() {
   for (let from = 0; from < 20 * PAGE; from += PAGE) {
     const { data, error } = await supabase
       .from('bookings')
-      .select('id, property_id, guest_name, guest_phone, guest_email, check_in, check_out, total_price, status, external_uid')
+      .select('*')
       .order('check_in')
       .range(from, from + PAGE - 1)
     if (error) throw error
-    rows.push(...(data ?? []))
+    rows.push(...guestsOnly(data))
     if ((data ?? []).length < PAGE) break
   }
   return rows

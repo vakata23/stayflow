@@ -33,7 +33,7 @@ ok(r.add.length === 1 && !r.update.length && !r.cancel.length, 'нова рез�
 r = plan([ev('a', '2027-07-01', '2027-07-05')], [bk(1, 'a', '2027-07-01', '2027-07-05')])
 ok(!r.add.length && !r.update.length && !r.cancel.length && r.unchanged === 1, 'същата → без промяна')
 r = plan([ev('a', '2027-07-02', '2027-07-08')], [bk(1, 'a', '2027-07-01', '2027-07-05')])
-eq(r.update.map((u) => [u.kind, u.patch]), [['dates', { check_in: '2027-07-02', check_out: '2027-07-08' }]], 'преместена/удължена → нови дати')
+eq(r.update.map((u) => [u.kind, u.patch.check_in, u.patch.check_out, u.was]), [['dates', '2027-07-02', '2027-07-08', { from: '2027-07-01', to: '2027-07-05' }]], 'преместена/удължена → нови дати')
 r = plan([ev('b', '2027-08-01', '2027-08-03')], [bk(1, 'a', '2027-07-01', '2027-07-05'), bk(2, 'b', '2027-08-01', '2027-08-03')])
 ok(r.cancel.length === 1 && r.cancel[0].id === 1 && r.cancel[0].patch.status === 'cancelled' && r.cancel[0].patch.notes.includes(CANCELLED_MARK), 'изчезнала бъдеща → отменя се и се отбелязва')
 r = plan([], [bk(1, 'a', '2027-07-01', '2027-07-05')])

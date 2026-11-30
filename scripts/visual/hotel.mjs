@@ -191,7 +191,7 @@ try {
   await page.getByRole('button', { name: 'Напред с една седмица' }).click()
   await page.waitForTimeout(500)
   const bars2 = await table.locator('tbody button').allInnerTexts()
-  ok('календар: „Напред“ с седмица — остава само дългата резервация (Колеви до 7-ия ден); Иван и Мария са преди прозореца', bars2.includes('Семейство Колеви') && !bars2.includes('Мария Георгиева') && !bars2.includes('Иван Стоянов'), bars2.join('|'))
+  ok('календар: „Напред“ с седмица — дългата резервация и половинката на напускащия в първия ден; по-ранният е преди прозореца', bars2.includes('Семейство Колеви') && bars2.includes('Мария Георгиева') && !bars2.includes('Иван Стоянов'), bars2.join('|'))
   await page.getByRole('button', { name: 'Днес' }).click()
   await page.waitForTimeout(500)
   ok('календар: „Днес“ връща към началото', (await table.locator('tbody button', { hasText: 'Иван Стоянов' }).count()) === 1)
@@ -209,6 +209,7 @@ try {
   const selOpts = await page.getByRole('dialog').locator('select').first().locator('option').allInnerTexts()
   ok('нова резервация: хотелът не е за избор, стаите са', !selOpts.includes('Хотел „Слънце“') && selOpts.includes('Стая 103'), selOpts.join(','))
   await page.keyboard.press('Escape')
+  await page.waitForTimeout(600)
 
   /* ============ Достъпност ============ */
   await page.goto(`${base}/properties/${HT}`)

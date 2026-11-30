@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react'
+import { useBackClose } from './useBackClose'
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
 
@@ -12,6 +13,7 @@ export function useDialogA11y(open, onClose) {
   const titleId = useId()
   const closeRef = useRef(onClose)
   closeRef.current = onClose
+  useBackClose(open, () => closeRef.current?.())
 
   useEffect(() => {
     if (!open) return undefined

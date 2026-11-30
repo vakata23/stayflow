@@ -14,6 +14,7 @@ const ICONS = {
   safety: ShieldAlert,
   'calendar-clash': CalendarX2,
   'calendar-failed': CalendarX2,
+  moved: CalendarX2,
 }
 const TONES = {
   accent: 'bg-accent-soft text-accent',

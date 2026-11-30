@@ -146,6 +146,7 @@ export default {
   errTooFar: 'You can book up to two years ahead.',
   calError: 'Availability could not be loaded. Check the price for your dates to see whether they are free.',
   calLong: 'You picked {nights}. Please check the dates.',
+  calMoved: 'There is a booked night between the two dates, so check-in moved to {date}.',
   calToPrice: 'See the price',
   'hotel.tooMany': 'No room fits that many guests. Lower the number, or send one request per room.',
   errTooLong: 'The stay is too long, 365 nights at most.',

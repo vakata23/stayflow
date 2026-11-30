@@ -68,6 +68,7 @@ async function importFeed(property, url, otherUrls) {
     update: (id, patch) => supabase.from('bookings').update(patch).eq('id', id),
     insert: (row) => supabase.from('bookings').insert(row),
     elsewhere: (uids) => supabase.from('bookings').select('external_uid, notes').neq('property_id', property.id).in('external_uid', uids),
+    moveCleaning: (id, from, to) => supabase.from('cleaning_tasks').update({ due_date: to }).eq('booking_id', id).eq('due_date', from).neq('status', 'done'),
     ownSameDates: async (from, to) => {
       const { data } = await supabase
         .from('bookings')

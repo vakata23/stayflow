@@ -1580,5 +1580,37 @@ ok('022: непубликуван имот → нищо', (await as('anon', null
 await db.exec(sql022);
 ok('022: е идемпотентна (и не дублира календарите)', (await db.query('select count(*)::int n from property_calendars')).rows[0].n === 2);
 
+/* ---------------------------------------------------------------- 023: блокирани дати */
+const sql023 = readFileSync(join(projectDir, 'supabase/migrations/023_blocked_dates.sql'), 'utf8');
+await db.exec(`delete from money_entries where profile_id = '${profA}'; delete from recurring_rules where profile_id = '${profA}'; delete from bookings where property_id = '${M1}'; update properties set is_listed = true where id = '${M1}';`);
+await db.exec(sql023);
+ok('023: пуска се без грешка', true);
+ok('023: досегашните редове не са блокирани', (await db.query('select count(*)::int n from bookings where is_block')).rows[0].n === 0);
+const B1 = 'b0230000-0000-4000-8000-000000000001', B2 = 'b0230000-0000-4000-8000-000000000002';
+const soldBefore = Number((await as('authenticated', A, `select bookings_count n from bookings_sold(${D(-1)}, ${D(1)})`))[0].n);
+await as('authenticated', A, `insert into bookings (id, property_id, guest_name, check_in, check_out, is_block) values ('${B1}', '${M1}', 'Блокирани дати', ${D(10)}, ${D(13)}, true)`);
+ok('023: собственикът блокира дати', true);
+await asErr('023: блокираните дати нямат цена', 'authenticated', A, `update bookings set total_price = 50 where id = '${B1}'`, /bookings_block_no_price/);
+await asErr('023: върху блокирани дати не се прави резервация', 'authenticated', A, `insert into bookings (property_id, guest_name, check_in, check_out) values ('${M1}', 'Гост', ${D(11)}, ${D(12)})`, /bookings_no_overlap/);
+r = await as('anon', null, `select count(*)::int n from busy_nights('${slug022}', ${D(0)}, ${D(30)})`);
+ok('023: гостите виждат дните като заети', r[0].n === 3, String(r[0].n));
+r = await as('anon', null, `select is_available from quote_stay('${slug022}', ${D(11)}, ${D(12)}, 1)`);
+ok('023: за тях не може да се поиска престой', r[0].is_available === false);
+r = await as('authenticated', A, `select bookings_count n from bookings_sold(${D(-1)}, ${D(1)})`);
+ok('023: блокираните не са „продадени“', Number(r[0].n) === soldBefore, `${r[0].n} / ${soldBefore}`);
+await db.exec(`insert into recurring_rules (profile_id, property_id, kind, category, amount, frequency, starts_on, label) values ('${profA}', '${M1}', 'expense', 'Почистване', 10, 'per_stay', ${D(-60)}, 'Почистване');
+  insert into bookings (id, property_id, guest_name, check_in, check_out) values ('${B2}', '${M1}', 'Бил', ${D(-8)}, ${D(-6)});
+  insert into bookings (property_id, guest_name, check_in, check_out, is_block) values ('${M1}', 'Блокирани дати', ${D(-5)}, ${D(-3)}, true);`);
+await db.exec(`select generate_auto_entries('${profA}')`);
+r = (await db.query(`select booking_id::text id from money_entries where profile_id = '${profA}' and booking_id is not null`)).rows;
+ok('023: автоматичен разход за престой само за истинската резервация', r.length === 1 && r[0].id === B2, JSON.stringify(r));
+await db.exec(`update bookings set is_block = true where id = '${B2}'; select generate_auto_entries('${profA}')`);
+ok('023: станала блокирана → разходът ѝ се маха', (await db.query(`select count(*)::int n from money_entries where booking_id = '${B2}'`)).rows[0].n === 0);
+await asErr('023: собственикът не вика генератора за чужд профил', 'authenticated', A, `select generate_auto_entries('${profB}')`, /permission denied/);
+r = await as('authenticated', B, 'select count(*)::int n from bookings where is_block');
+ok('023: друг собственик не вижда блокираните', r[0].n === 0);
+await db.exec(sql023);
+ok('023: е идемпотентна', (await db.query("select count(*)::int n from pg_constraint where conname = 'bookings_block_no_price'")).rows[0].n === 1);
+
 console.log(`\n${pass} успешни, ${fail} провалени\n`);
 process.exit(fail ? 1 : 0);
