@@ -1,11 +1,12 @@
 import { formatDate } from '../../lib/localeDates.js'
+import { localName } from './commonNames.js'
 
 /**
  * Офертите (пакетите) за госта на езика на страницата. pkg е ред от public_packages (или от таблицата, при преглед).
  * Връща { title, lines }: заглавието е името на офертата, а ако няма име — описанието; lines са подробностите
  * (описанието при име, повторение, ден от седмицата, период на важене).
  */
-export function describeOffer(pkg, t, locale) {
+export function describeOffer(pkg, t, locale, lang) {
   const nights = (n) => t('nights', { n })
   const days = (n) => t('days', { n })
   const percent = String(Number(pkg.percent))
@@ -32,6 +33,6 @@ export function describeOffer(pkg, t, locale) {
   if (pkg.valid_from && pkg.valid_to) extra.push(t('pkgValidBetween', { from: date(pkg.valid_from), to: date(pkg.valid_to) }))
   else if (pkg.valid_from) extra.push(t('pkgValidFrom', { from: date(pkg.valid_from) }))
   else if (pkg.valid_to) extra.push(t('pkgValidTo', { to: date(pkg.valid_to) }))
-  const name = (pkg.name ?? '').trim()
+  const name = localName((pkg.name ?? '').trim(), lang)
   return { title: name || main, lines: name ? [main, ...extra] : extra, label: name || main }
 }

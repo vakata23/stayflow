@@ -31,7 +31,7 @@ function TaskCard({ task, propertyName, onToggle, onEdit }) {
           onClick={() => onEdit(task)}
           className="text-left text-sm font-semibold text-ink hover:text-accent-ink"
         >
-          {propertyName}
+          <span translate="no">{propertyName}</span>
         </button>
         <button
           onClick={() => onToggle(task)}

@@ -28,7 +28,7 @@ function PropertyCard({ property, activeBookings, roomCount }) {
       <div className="p-5">
         <div className="flex items-start justify-between gap-2">
           <h2 className="font-semibold leading-tight text-ink group-hover:text-accent-ink">
-            {property.name}
+            <span translate="no">{property.name}</span>
           </h2>
           <span className="shrink-0 rounded-md bg-sunken px-2 py-0.5 text-[11px] font-medium text-ink-soft">
             {propertyTypeLabel(property.property_type)}

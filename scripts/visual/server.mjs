@@ -7,7 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import zlib from 'node:zlib'
 import { fileURLToPath } from 'node:url'
-import { TABLES, RPC, USER, greeceData, hotelData } from './seed.mjs'
+import { TABLES, RPC, USER, greeceData, hotelData, m022Data, backfilledCalendars } from './seed.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const [, , distArg, port = '4174'] = process.argv
@@ -21,6 +21,8 @@ const unmatched = new Set()
 const writes = []
 let missing019 = false // true → колоните parent_id/room_type и функциите за хотел „не съществуват“ (миграция 019 непусната)
 let missing018 = false // true → таблицата за безопасност и колоните за надбавки „не съществуват“ (миграция 018 непусната)
+let missing022 = false // true → календарите, имейлите и новите колони „не съществуват“ (миграция 022 непусната)
+let mailReady = false // дали „сървърът“ има ключ за имейли
 
 function send(res, status, body, headers = {}) {
   const buf = typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body)
@@ -101,6 +103,8 @@ async function rest(req, res, url, table) {
   if (missing018 && table === 'property_settings' && /markup_pct/.test(url.searchParams.get('select') ?? '')) return send(res, 400, { code: '42703', message: 'column property_settings.airbnb_markup_pct does not exist' })
   if (missing019 && table === 'properties' && /(parent_id|room_type)/.test(url.searchParams.get('select') ?? '') ) return send(res, 400, { code: '42703', message: 'column properties.parent_id does not exist' })
   if (missing019 && table === 'properties' && url.searchParams.has('parent_id')) return send(res, 400, { code: '42703', message: 'column properties.parent_id does not exist' })
+  if (missing022 && (table === 'property_calendars' || table === 'guest_messages')) return send(res, 404, { code: 'PGRST205', message: `Could not find the table 'public.${table}' in the schema cache` })
+  if (missing022 && table === 'property_settings' && /auto_messages/.test(url.search)) return send(res, 400, { code: '42703', message: 'column property_settings.auto_messages does not exist' })
   const rows0 = TABLES[table]
   if (!rows0) { unmatched.add('table:' + table); return send(res, 200, []) }
   if (req.method === 'POST' || req.method === 'PATCH' || req.method === 'DELETE') {
@@ -185,6 +189,29 @@ const server = http.createServer(async (req, res) => {
       if (st === 'missing') accessMissing = true
       else if (ACCESS_STATES[st]) { accessState = st; accessMissing = false }
       return send(res, 200, { state: accessState, missing: accessMissing })
+    }
+    if (p === '/__mock/m022') {
+      // ?missing=1 — миграция 022 непусната; ?data=1 — два календара, включени имейли и дневник; ?mail=1 — свързана услуга за имейли
+      missing022 = url.searchParams.get('missing') === '1'
+      mailReady = url.searchParams.get('mail') === '1'
+      const data = url.searchParams.get('data') === '1'
+      TABLES.property_calendars.splice(0, Infinity, ...(data ? m022Data().calendars : backfilledCalendars()))
+      const booking = TABLES.bookings.find((x) => x.property_id === TABLES.properties[0].id && x.status === 'confirmed' && !['airbnb', 'booking'].includes(x.source))
+      TABLES.guest_messages.splice(0, Infinity, ...(data && booking ? [{ id: 'g1', booking_id: booking.id, kind: 'confirm', status: 'sent', attempts: 1, sent_at: '2026-11-20T09:00:00Z' }] : []))
+      for (const x of TABLES.bookings) { if (missing022) delete x.no_auto_messages; else x.no_auto_messages ??= false }
+      // внесена от външен календар резервация със собствена бележка (само при data=1)
+      const imported = TABLES.bookings[1]
+      Object.assign(imported, data ? { external_uid: 'ical-2', notes: 'Импортирана от https://ical.booking.com/v1/export?t=abc\nМоя бележка' } : { external_uid: null, notes: null })
+      const first = TABLES.property_settings.find((x) => x.property_id === TABLES.properties[0].id)
+      if (first) Object.assign(first, { auto_messages: data, auto_messages_since: data ? '2026-11-01T00:00:00Z' : null, message_lang: 'bg' })
+      return send(res, 200, { booking: booking?.id ?? null, calendars: TABLES.property_calendars.length })
+    }
+    if (p === '/api/guest-mail-status') return send(res, 200, { ok: true, configured: mailReady })
+    if (p === '/api/ical') {
+      const feed = url.searchParams.get('url') ?? ''
+      if (/broken/.test(feed)) { res.writeHead(502, { 'content-type': 'text/plain; charset=utf-8' }); return res.end('Календарът не отговори.') }
+      res.writeHead(200, { 'content-type': 'text/calendar; charset=utf-8' })
+      return res.end('BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:mock-1\r\nDTSTART;VALUE=DATE:20290701\r\nDTEND;VALUE=DATE:20290705\r\nSUMMARY:Reserved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n')
     }
     if (p === '/__mock/greece') {
       // Гърция (миграция 017): ?on=1 добавя номера, резервации и декларации; ?on=0 ги маха; ?missing=1 — таблиците „не съществуват“

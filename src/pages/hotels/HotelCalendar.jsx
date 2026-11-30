@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, BedDouble, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { supabase } from '../../lib/supabase'
@@ -6,6 +6,7 @@ import { hotelsAvailable, loadRooms } from '../../lib/hotel'
 import { groupRooms, timelineDays, dayStats, freePerDay } from '../../lib/hotelLogic'
 import Timeline, { dayLabel } from '../../components/Timeline'
 import { appLocale } from '../../i18n/appLang'
+import { monthName } from '../../lib/localeDates'
 import { todayISO, addDays, fromISODate, toISODate } from '../../lib/dates'
 import { SOURCE_STYLES, BOOKING_SOURCES } from '../../lib/bookings'
 import { PageHeader, Button, Alert, Spinner, EmptyState } from '../../components/ui'
@@ -56,7 +57,9 @@ export default function HotelCalendar() {
     }
   }, [id])
 
+  const loadSeq = useRef(0)
   const loadBookings = useCallback(async () => {
+    const seq = ++loadSeq.current
     if (!rooms.length) return setBookings([])
     setError(null)
     const { data, error: err } = await supabase
@@ -66,6 +69,7 @@ export default function HotelCalendar() {
       .neq('status', 'cancelled')
       .lte('check_in', rangeEnd)
       .gt('check_out', rangeStart)
+    if (seq !== loadSeq.current) return
     if (err) setError('Неуспешно зареждане на резервациите: ' + err.message)
     setBookings(data ?? [])
   }, [rooms, rangeStart, rangeEnd])
@@ -105,8 +109,9 @@ export default function HotelCalendar() {
   const todayStats = dayStats(rooms, bookings, today)
   const first = dayLabel(rangeStart)
   const last = dayLabel(rangeEnd)
-  const monthName = (m) => new Date(2000, m, 1).toLocaleDateString(appLocale(), { month: 'long' })
-  const range = first.month === last.month ? `${monthName(first.month)} ${fromISODate(rangeStart).getFullYear()}` : `${monthName(first.month)} – ${monthName(last.month)} ${fromISODate(rangeEnd).getFullYear()}`
+  // именителен падеж на всеки език („Μάρτιος“, не „Μαρτίου“)
+  const monthTitle = (m) => monthName(appLocale(), m)
+  const range = first.month === last.month ? `${monthTitle(first.month)} ${fromISODate(rangeStart).getFullYear()}` : `${monthTitle(first.month)} – ${monthTitle(last.month)} ${fromISODate(rangeEnd).getFullYear()}`
 
   return (
     <div>

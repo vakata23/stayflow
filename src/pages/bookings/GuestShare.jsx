@@ -7,6 +7,7 @@ import { guestFacingContact } from '../../lib/profileLogic'
 import { guestTotals, guestMessage, whatsappUrl, viberForwardUrl, confirmationData } from '../../lib/guestConfirm'
 import { requestPaymentLink } from '../../lib/stripePay'
 import { guestLink } from '../../lib/guestLink'
+import AutoMailStatus from './AutoMailStatus'
 import { Alert, Textarea } from '../../components/ui'
 
 /**
@@ -16,7 +17,7 @@ import { Alert, Textarea } from '../../components/ui'
 export default function GuestShare({ booking, payments: current = null }) {
   const { profile } = useAuth()
   const [property, setProperty] = useState(null)
-  const [token, setToken] = useState(null) // ключът на резервацията за личната връзка
+  const [row, setRow] = useState(null) // редът от базата: ключът за личната връзка и настройките за имейли
   const [loaded, setPayments] = useState([])
   // плащанията от секцията „Плащания“ (обновяват се веднага при добавяне/триене); дотогава — заредените тук
   const payments = current ?? loaded
@@ -35,7 +36,7 @@ export default function GuestShare({ booking, payments: current = null }) {
       supabase.from('bookings').select('*').eq('id', booking.id).maybeSingle(),
     ]).then(([p, pay, own]) => {
       if (off) return
-      setToken(own.data?.guest_token ?? null)
+      setRow(own.data ?? null)
       setProperty(p.data ?? null)
       setPayments(pay.data ?? [])
     })
@@ -44,6 +45,7 @@ export default function GuestShare({ booking, payments: current = null }) {
     }
   }, [booking.id, booking.property_id])
 
+  const token = row?.guest_token ?? null
   const owner = guestFacingContact(profile)
   const totals = useMemo(() => guestTotals(booking, payments), [booking, payments])
   // ново или изтрито плащане: старият линк вече е за грешна сума
@@ -121,6 +123,7 @@ export default function GuestShare({ booking, payments: current = null }) {
           <Alert>{error}</Alert>
         </div>
       )}
+      {row?.id && <AutoMailStatus booking={row} />}
       {canPayByCard && (
         <div className="mt-4 border-t border-line pt-4" data-testid="card-pay">
           <h4 className="flex items-center gap-1.5 text-sm font-medium text-ink">

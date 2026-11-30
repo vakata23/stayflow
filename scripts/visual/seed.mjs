@@ -262,7 +262,20 @@ export function hotelData() {
   }
 }
 
+// Миграция 022: по два календара на „Морски бриз“ (единият не се е прочел), включени имейли за „Тихи бряг“ и дневник
+export const m022Data = () => ({
+  calendars: [
+    { id: '70000001-0000-4000-8000-000000000001', property_id: P2, url: 'https://www.airbnb.com/calendar/ical/123.ics', label: 'Airbnb', last_synced_at: ts(-1), last_ok: true, last_result: '+1 ~0 -0', created_at: ts(-30) },
+    { id: '70000002-0000-4000-8000-000000000002', property_id: P2, url: 'https://ical.booking.com/v1/export?t=broken', label: 'Booking.com', last_synced_at: ts(-1), last_ok: false, last_result: 'http', created_at: ts(-29) },
+  ],
+})
+
+// както след миграция 022: досегашният адрес на имота вече е календар
+export const backfilledCalendars = () =>
+  properties.filter((x) => x.ical_url).map((x, i) => ({ id: `7100000${i}-0000-4000-8000-000000000001`, property_id: x.id, url: x.ical_url, label: null, last_synced_at: null, last_ok: null, last_result: null, created_at: x.created_at }))
+
 export const TABLES = {
+  property_calendars: backfilledCalendars(), guest_messages: [],
   profiles: [{ id: PROFILE, user_id: U, full_name: 'Иван Петров', company_name: 'Морски имоти ЕООД', phone: '+359 88 712 4093', created_at: '2026-01-10T08:00:00Z' }],
   properties, bookings, payments, property_photos: photos, booking_requests: requests, cleaning_tasks, cleaning_notes, pricing_rules,
   money_entries, recurring_rules, invoices, notification_targets, outbox, reviews, property_settings, booking_balances, ai_runs: [], price_seasons, stay_packages, property_registry: [], stay_declarations: [], property_safety_items: [],

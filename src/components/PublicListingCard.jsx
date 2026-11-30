@@ -76,6 +76,11 @@ export default function PublicListingCard({ property, onSaved }) {
       return setError('Неуспешно записване: ' + error.message)
     }
 
+    if (property.property_type === 'hotel' && isListed !== Boolean(property.is_listed)) {
+      const { error: roomsError } = await supabase.from('properties').update({ is_listed: isListed }).eq('parent_id', property.id)
+      if (roomsError) return setError('Неуспешно записване: ' + roomsError.message)
+    }
+
     setSlug(cleanSlug)
     setSuccess(true)
     onSaved?.({
@@ -171,6 +176,13 @@ export default function PublicListingCard({ property, onSaved }) {
               ))}
             </div>
           </details>
+        )}
+
+        {property.property_type === 'hotel' && (
+          <p className="text-xs text-ink-muted">
+            Публикуването на хотела включва и стаите му, а спирането ги спира. Гостите виждат заетостта и цените по стаи —
+            календарът, сезоните и офертите на самия хотел не им се показват, когато има стаи.
+          </p>
         )}
 
         {property.is_listed && property.slug && (

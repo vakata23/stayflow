@@ -67,9 +67,11 @@ function MonthCard({ year, month, busySet, today, locale, checkIn, checkOut, onD
  * onPick(from, to) — ако е подаден, гостът избира датите с докосване; без него календарът е само за четене.
  * Докато се зареди, държи мястото си със скелет — така страницата не „скача“.
  */
-export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut = '', onPick = null }) {
+export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut = '', onPick = null, compact = false }) {
   const { t, locale } = useStayLang()
-  const [offset, setOffset] = useState(0)
+  // във вградения вид се вижда един месец: в последните му дни започваме от следващия
+  const [offset, setOffset] = useState(() => (compact && endOfMonth(new Date()).getDate() - new Date().getDate() < 7 ? 1 : 0))
+  const [failed, setFailed] = useState(false)
   const [busySet, setBusySet] = useState(new Set())
   const [loading, setLoading] = useState(true)
   const first = addMonths(startOfMonth(new Date()), offset)
@@ -80,9 +82,13 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
   useEffect(() => {
     let cancelled = false
     Promise.resolve(loadBusy ? loadBusy(from, to) : [])
-      .catch(() => [])
-      .then((nights) => {
+      .then(
+        (nights) => ({ nights, ok: true }),
+        () => ({ nights: [], ok: false }),
+      )
+      .then(({ nights, ok }) => {
         if (cancelled) return
+        setFailed(!ok)
         // натрупваме: изборът на напускане може да прескочи в друг месец
         setBusySet((prev) => new Set([...prev, ...nights]))
         setLoading(false)
@@ -94,7 +100,11 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
 
   if (loading) return <div className="stay-skel" style={{ height: 340 }} aria-hidden="true" />
 
+  // без заетостта не показваме „всичко свободно“
+  if (failed) return <p className="stay-cal-note" role="status">{t('calError')}</p>
+
   const today = todayISO()
+  const stayNights = checkIn && checkOut ? Math.round((Date.parse(checkOut) - Date.parse(checkIn)) / 86400000) : 0
   const onDay = onPick
     ? (iso) => {
         const next = pickRange({ checkIn, checkOut }, iso, busySet)
@@ -132,6 +142,17 @@ export default function AvailabilityCalendar({ loadBusy, checkIn = '', checkOut 
         <p className="stay-cal-note" aria-live="polite">
           {checkIn && !checkOut ? t('calPickOut') : t('calPick')}
         </p>
+      )}
+      {onPick && stayNights > 30 && (
+        <p className="stay-cal-note">
+          <strong>{t('calLong', { nights: t('nights', { n: stayNights }) })}</strong>
+        </p>
+      )}
+      {onPick && stayNights > 0 && (
+        // на тесен екран цената е под календара — водим госта до нея
+        <button type="button" className="stay-btn stay-btn--block stay-cal-toprice" onClick={() => document.getElementById('quote-section')?.scrollIntoView({ block: 'start' })}>
+          {t('calToPrice')}
+        </button>
       )}
       <p className="stay-cal-note">{t('availabilityNote')}</p>
     </div>

@@ -105,7 +105,7 @@ export default function Pricing() {
             >
               <option value="all">Всички имоти</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} translate="no">
                   {p.name}
                 </option>
               ))}
@@ -148,7 +148,7 @@ export default function Pricing() {
                         onClick={() => openEdit(rule)}
                         className={`cursor-pointer hover:bg-sunken/60 ${isPast(rule) ? 'opacity-50' : ''}`}
                       >
-                        <td className="px-5 py-3.5 font-medium text-ink">
+                        <td className="px-5 py-3.5 font-medium text-ink" translate="no">
                           {propertyName(rule.property_id)}
                         </td>
                         <td className="px-5 py-3.5 text-ink-soft">

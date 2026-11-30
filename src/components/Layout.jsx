@@ -237,7 +237,7 @@ export default function Layout() {
           <Link to="/profile" title="Профил и настройки" className="-m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-sunken">
             <Avatar initials={initials} className="h-10 w-10 text-[0.9375rem]" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.9375rem] font-semibold leading-tight">{displayName}</span>
+              <span className="block truncate text-[0.9375rem] font-semibold leading-tight" translate="no">{displayName}</span>
               {user?.email && displayName !== user.email && <span className="block truncate text-[0.8125rem] leading-tight text-ink-muted">{user.email}</span>}
             </span>
           </Link>
@@ -317,7 +317,7 @@ export default function Layout() {
           <Link to="/profile" className="-m-1.5 flex min-h-11 min-w-0 flex-1 items-center gap-3 rounded-xl p-1.5 active:bg-sunken">
             <Avatar initials={initials} className="h-11 w-11 text-[0.9375rem]" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[0.9375rem] font-semibold leading-tight">{displayName}</span>
+              <span className="block truncate text-[0.9375rem] font-semibold leading-tight" translate="no">{displayName}</span>
               {user?.email && displayName !== user.email && <span className="block truncate text-[0.8125rem] leading-tight text-ink-muted">{user.email}</span>}
             </span>
           </Link>

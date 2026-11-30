@@ -685,7 +685,7 @@ button.stay-day {
 button.stay-day:not(.stay-day--busy, .stay-day--past) {
   color: inherit;
 }
-button.stay-day:hover:not(:disabled) {
+button.stay-day:hover:not(:disabled, .stay-day--end) {
   background: var(--s-line);
 }
 button.stay-day:disabled {
@@ -1379,6 +1379,14 @@ button.stay-day.stay-day--end {
 /* в рамката мястото е малко: един месец, стрелките водят нататък */
 .stay.stay--embed .stay-month + .stay-month {
   display: none;
+}
+.stay.stay--embed .stay-months {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 1024px) {
+  .stay:not(.stay--embed) .stay-cal-toprice {
+    display: none;
+  }
 }
 .stay.stay--embed .stay-booking {
   position: static;

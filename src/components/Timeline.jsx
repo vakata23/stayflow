@@ -88,13 +88,14 @@ function RoomRow({ room, days, today, bookings, onNew, onEdit }) {
         <td key={days[i]} colSpan={sp.length} className="border-b border-r border-line p-0.5">
           <button
             type="button"
+            translate="no"
             onClick={() => onEdit(sp.b)}
             title={`${sp.b.guest_name} · ${sp.b.check_in} → ${sp.b.check_out}`}
             className={`block h-7 w-full truncate px-1.5 text-left text-[11px] font-medium ${sp.cutLeft ? 'rounded-l-none' : 'rounded-l-md'} ${sp.cutRight ? 'rounded-r-none' : 'rounded-r-md'} ${
               sp.b.status === 'pending' ? `bg-card text-ink ring-2 ring-inset ${style.ring}` : `text-white ${style.bar}`
             }`}
           >
-            <span translate="no">{sp.b.guest_name}</span>
+            {sp.b.guest_name}
           </button>
         </td>
       )

@@ -51,8 +51,8 @@ function StayCard({ booking, propertyName, today, animate, index }) {
             {initials(booking.guest_name)}
           </span>
           <div className="col-span-2 min-w-0">
-            <p className="truncate text-[1.0625rem] font-semibold leading-tight">{booking.guest_name}</p>
-            <p className="truncate text-sm text-ink-soft">{propertyName}</p>
+            <p className="truncate text-[1.0625rem] font-semibold leading-tight" translate="no">{booking.guest_name}</p>
+            <p className="truncate text-sm text-ink-soft" translate="no">{propertyName}</p>
           </div>
           <p className={`col-span-2 flex items-center gap-2 text-sm ${arrives ? 'font-semibold text-accent-ink' : 'text-ink-soft'}`}>
             <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -98,8 +98,8 @@ function DayGroup({ date, events, propertyName, animate, index }) {
                   {arrival ? <LogIn className="h-4 w-4" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold leading-tight">{booking.guest_name}</p>
-                  <p className="truncate text-sm text-ink-soft">{propertyName(booking.property_id)}</p>
+                  <p className="truncate font-semibold leading-tight" translate="no">{booking.guest_name}</p>
+                  <p className="truncate text-sm text-ink-soft" translate="no">{propertyName(booking.property_id)}</p>
                 </div>
                 <span className="hidden text-sm text-ink-muted sm:block">{arrival ? 'Настаняване' : 'Напускане'}</span>
                 <SourceTag source={booking.source} />

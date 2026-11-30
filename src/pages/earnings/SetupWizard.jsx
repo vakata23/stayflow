@@ -187,7 +187,7 @@ export default function SetupWizard({ open, onClose, onSaved, properties, profil
                           {ruleShort(r)}
                         </p>
                         <p className="text-xs text-ink-muted">
-                          {propertyName(r.property_id)} · от {r.starts_on}
+                          <span translate="no">{propertyName(r.property_id)}</span> · от {r.starts_on}
                         </p>
                       </li>
                     ))}
@@ -348,7 +348,7 @@ function ItemScreen({ kind, option, answer, onChange, properties }) {
         <Select value={answer.property_id} onChange={(e) => onChange({ property_id: e.target.value })}>
           <option value="">Всички имоти</option>
           {properties.map((p) => (
-            <option key={p.id} value={p.id}>
+            <option key={p.id} value={p.id} translate="no">
               {p.name}
             </option>
           ))}

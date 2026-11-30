@@ -93,7 +93,7 @@ export default function NoteFormModal({ open, onClose, onSaved, properties }) {
               <Select value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
                 <option value="">— Изберете имот —</option>
                 {properties.map((p) => (
-                  <option key={p.id} value={p.id}>
+                  <option key={p.id} value={p.id} translate="no">
                     {p.name}
                   </option>
                 ))}

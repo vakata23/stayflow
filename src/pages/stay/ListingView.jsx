@@ -43,6 +43,7 @@ import { listedAmenities } from '../../lib/amenities'
 import { stayThemeVars } from '../../lib/accentColor'
 import { useStayLang, serverErrorKey } from './i18n'
 import { lowestPrice, uncoveredDays, seasonRangeLabel } from '../../lib/seasonLogic'
+import { localName } from './commonNames'
 import LangSwitch from './LangSwitch'
 import { describeOffer } from './packagesText'
 import PhotoMosaic from './PhotoMosaic'
@@ -338,7 +339,7 @@ export default function ListingView({ property, reviews, seasons = [], packages 
     [seasons]
   )
   const otherDaysLeft = basePrice > 0 && uncoveredDays(seasons) > 0
-  const offers = useMemo(() => packages.map((p) => ({ pkg: p, ...describeOffer(p, t, locale) })), [packages, t, locale])
+  const offers = useMemo(() => packages.map((p) => ({ pkg: p, ...describeOffer(p, t, locale, lang) })), [packages, t, locale, lang])
   const appliedOffer = quote && Number(quote.discount) > 0 ? offers.find((o) => o.pkg.id === quote.package_id) : null
   const showDescToggle = description.length > DESCRIPTION_PREVIEW_LEN
   const visibleDescription =
@@ -527,26 +528,23 @@ export default function ListingView({ property, reviews, seasons = [], packages 
             </section>
           )}
 
-          {/* Наличност */}
-          <section className="stay-sec stay-sec--keep" style={{ order: 5 }}>
-            <h2 className="stay-h2">{t('availability')}</h2>
-            <AvailabilityCalendar
-              loadBusy={loadBusy}
-              checkIn={checkIn}
-              checkOut={checkOut}
-              onPick={preview || hotelTypes.length > 0 ? null : pickDates}
-            />
-          </section>
+          {/* Наличност. Хотел със стаи няма: заетостта, цените и офертите са по стаи — гостът ги вижда при търсенето */}
+          {hotelTypes.length === 0 && (
+            <section className="stay-sec stay-sec--keep" style={{ order: 5 }}>
+              <h2 className="stay-h2">{t('availability')}</h2>
+              <AvailabilityCalendar loadBusy={loadBusy} checkIn={checkIn} checkOut={checkOut} onPick={preview ? null : pickDates} compact={embed} />
+            </section>
+          )}
 
           {/* Цени по сезон — само ако собственикът е задал сезони */}
-          {sortedSeasons.length > 0 && (
+          {hotelTypes.length === 0 && sortedSeasons.length > 0 && (
             <section className="stay-sec" style={{ order: 5 }}>
               <h2 className="stay-h2">{t('seasonsTitle')}</h2>
               <ul className="stay-seasons">
                 {sortedSeasons.map((s, i) => (
                   <li key={`${s.start_month}-${s.start_day}-${i}`}>
                     <div>
-                      <b>{s.name || seasonRangeLabel(s, locale)}</b>
+                      <b>{s.name ? localName(s.name, lang) : seasonRangeLabel(s, locale)}</b>
                       <span>
                         {s.name ? seasonRangeLabel(s, locale) : null}
                         {Number(s.min_nights) > 1 ? `${s.name ? ' · ' : ''}${t('seasonMinStay', { nights: t('nights', { n: s.min_nights }) })}` : null}
@@ -575,7 +573,7 @@ export default function ListingView({ property, reviews, seasons = [], packages 
           )}
 
           {/* Оферти и пакети — само ако собственикът е задал */}
-          {offers.length > 0 && (
+          {hotelTypes.length === 0 && offers.length > 0 && (
             <section className="stay-sec" style={{ order: 5 }}>
               <h2 className="stay-h2">{t('offersTitle')}</h2>
               <ul className="stay-offers">
@@ -729,6 +727,8 @@ export default function ListingView({ property, reviews, seasons = [], packages 
                       <Note kind="success">{t('quoteOk')}</Note>
                     )}
 
+                    {canRequest && (
+                    <>
                     <div className="stay-line">
                       <span>{t('stayLine', { nights: t('nights', { n: quote.nights }) })}</span>
                       <span>{formatMoney(quote.accommodation_total)}</span>
@@ -757,6 +757,8 @@ export default function ListingView({ property, reviews, seasons = [], packages 
                     <p className="stay-muted" style={{ margin: 0, fontSize: 13 }}>
                       {t('deposit', { amount: formatMoney(quote.deposit) })}
                     </p>
+                    </>
+                    )}
                   </div>
                 )}
               </div>

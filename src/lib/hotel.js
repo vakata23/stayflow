@@ -75,7 +75,8 @@ export async function createRooms(hotel, plan, ownerId) {
       address: hotel.address ?? '',
       property_type: 'room',
       slug: roomSlug(hotel.slug || 'hotel', r.name, slugify, salt ? `${salt}${i}`.slice(0, 6) : ''),
-      is_listed: true,
+      // стаите следват хотела: непубликуван хотел → и стаите не са публични
+      is_listed: Boolean(hotel.is_listed),
     }))
   let rows
   let error

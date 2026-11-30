@@ -154,7 +154,7 @@ export default function InvoiceModal({ open, onClose, onSaved, bookings, propert
               {bookings.map((b) => {
                 const p = properties.find((x) => x.id === b.property_id)
                 return (
-                  <option key={b.id} value={b.id}>
+                  <option key={b.id} value={b.id} translate="no">
                     {b.guest_name} · {p?.name ?? ''} · {formatDateBG(b.check_in)}
                   </option>
                 )

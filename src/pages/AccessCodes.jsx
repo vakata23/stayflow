@@ -113,6 +113,7 @@ export default function AccessCodes() {
                     <tr key={p.id} className="hover:bg-sunken/60">
                       <td className="px-6 py-4">
                         <Link
+                          translate="no"
                           to={`/properties/${p.id}`}
                           className="text-sm font-medium text-ink hover:text-accent-ink"
                         >

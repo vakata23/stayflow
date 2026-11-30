@@ -68,7 +68,8 @@ export default function PublicStay({ embed = false }) {
 
   const loadBusy = useCallback(
     async (from, to) => {
-      const { data } = await supabase.rpc('busy_nights', { p_slug: slug, p_from: from, p_to: to })
+      const { data, error } = await supabase.rpc('busy_nights', { p_slug: slug, p_from: from, p_to: to })
+      if (error) throw error
       return (data ?? []).map((r) => r.night)
     },
     [slug]

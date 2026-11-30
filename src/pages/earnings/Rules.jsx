@@ -285,7 +285,7 @@ function RuleEditModal({ rule, properties, onClose, onSaved }) {
             <Select value={v.property_id} onChange={set('property_id')}>
               <option value="">Всички имоти</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}</option>
+                <option key={p.id} value={p.id} translate="no">{p.name}</option>
               ))}
             </Select>
           </Field>

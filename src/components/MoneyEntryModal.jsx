@@ -156,7 +156,7 @@ export default function MoneyEntryModal({ open, onClose, onSaved, kind, properti
             <Select value={values.property_id} onChange={set('property_id')}>
               <option value="">Всички имоти</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} translate="no">
                   {p.name}
                 </option>
               ))}

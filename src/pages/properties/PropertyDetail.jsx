@@ -6,6 +6,7 @@ import { useAuth } from '../../context/AuthContext'
 import { uploadPropertyImage } from '../../lib/storage'
 import { PageHeader, Card, Spinner, Button, Alert, Modal, EmptyState } from '../../components/ui'
 import IcalSync from '../../components/IcalSync'
+import AutoMessagesCard from '../../components/AutoMessagesCard'
 import PropertySettingsCard from '../../components/PropertySettingsCard'
 import HotelRoomsCard from '../../components/HotelRoomsCard'
 import SeasonPrices from '../../components/SeasonPrices'
@@ -64,7 +65,7 @@ function UpcomingBookings({ propertyId, reloadKey }) {
     <ul className="divide-y divide-line">
       {bookings.map((b) => (
         <li key={b.id} className="flex items-center justify-between px-6 py-3.5 text-sm">
-          <span className="font-medium text-ink">{b.guest_name}</span>
+          <span className="font-medium text-ink" translate="no">{b.guest_name}</span>
           <span className="text-ink-soft">
             {b.check_in} → {b.check_out}
           </span>
@@ -173,7 +174,7 @@ export default function PropertyDetail() {
 
       <PageHeader
         icon={Building2}
-        title={property.name}
+        title={<span translate="no">{property.name}</span>}
         description="Редакция на данните за имота."
         action={
           <div className="flex flex-wrap gap-2">
@@ -208,6 +209,8 @@ export default function PropertyDetail() {
           property={property}
           onSaved={(channels) => setProperty((p) => ({ ...p, channels }))}
         />
+
+        <AutoMessagesCard property={property} />
 
         <PropertyRegistryCard property={property} />
 
@@ -257,7 +260,7 @@ export default function PropertyDetail() {
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Изтриване на имот">
         <p className="text-sm leading-relaxed text-ink-soft">
-          Сигурни ли сте, че искате да изтриете <strong>{property.name}</strong>? Заедно с имота
+          Сигурни ли сте, че искате да изтриете <strong translate="no">{property.name}</strong>? Заедно с имота
           ще бъдат изтрити всички свързани резервации, ценови правила, камериерски задачи и
           забележки. Действието е необратимо.
         </p>

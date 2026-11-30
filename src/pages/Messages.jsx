@@ -210,7 +210,7 @@ export default function Messages() {
             <Select value={bookingId} onChange={(e) => setBookingId(e.target.value)}>
               {bookings.length === 0 && <option value="">Пример (още няма резервации)</option>}
               {bookings.map((b) => (
-                <option key={b.id} value={b.id}>
+                <option key={b.id} value={b.id} translate="no">
                   {`${b.guest_name} · ${properties.find((p) => p.id === b.property_id)?.name ?? ''} · ${formatDateBG(b.check_in)}`}
                 </option>
               ))}

@@ -127,7 +127,7 @@ export default function PricingRuleModal({ open, onClose, onSaved, properties, i
             <Select value={values.property_id} onChange={set('property_id')}>
               <option value="">— Изберете имот —</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} translate="no">
                   {p.name}
                 </option>
               ))}

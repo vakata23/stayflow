@@ -76,7 +76,7 @@ export default function PropertyReviewsManager({ propertyId }) {
               <div className="flex items-start justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <span className="font-medium text-ink">{r.guest_name}</span>
+                    <span className="font-medium text-ink" translate="no">{r.guest_name}</span>
                     <span className="flex items-center text-warning">
                       {Array.from({ length: r.rating }).map((_, i) => (
                         <Star key={i} className="h-3.5 w-3.5 fill-warning" />

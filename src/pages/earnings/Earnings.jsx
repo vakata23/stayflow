@@ -538,8 +538,8 @@ export default function Earnings() {
                         className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-6 py-3.5 text-sm transition-colors hover:bg-sunken/60"
                       >
                         <div>
-                          <p className="font-semibold text-ink">{b.guest_name}</p>
-                          <p className="text-xs text-ink-muted">
+                          <p className="font-semibold text-ink" translate="no">{b.guest_name}</p>
+                          <p className="text-xs text-ink-muted" translate="no">
                             {propertyNames[b.property_id] ?? '—'} · {formatDateBG(b.check_in)} – {formatDateBG(b.check_out)}
                           </p>
                         </div>

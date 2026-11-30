@@ -7,6 +7,7 @@ import { searchHotelRooms } from '../../lib/hotel'
 import { canRequestType } from '../../lib/hotelLogic'
 import { withLinks } from '../../lib/legalI18n'
 import { useStayLang, serverErrorKey } from './i18n'
+import { localName } from './commonNames'
 import { checkStay } from './stayRules'
 
 function Note({ kind = 'info', children }) {
@@ -34,7 +35,7 @@ function Field({ label, required, children }) {
  * Заявката отива към конкретна свободна стая (адресът ѝ идва от сървъра и не се показва на госта).
  */
 export default function HotelRooms({ slug, types }) {
-  const { t } = useStayLang()
+  const { t, lang } = useStayLang()
   const maxGuests = useMemo(() => Math.max(1, ...types.map((x) => Number(x.max_guests) || 1)), [types])
   const cheapest = useMemo(() => {
     const prices = types.map((x) => Number(x.price_from)).filter((n) => n > 0)
@@ -189,7 +190,7 @@ export default function HotelRooms({ slug, types }) {
           <ul className="stay-rooms" aria-label={t('hotel.title')}>
             {results.length === 0 || !anyFree ? (
               <li>
-                <Note kind="error">{t('hotel.noRooms')}</Note>
+                <Note kind="error">{t(results.length && results.every((r) => r.fits_guests === false) ? 'hotel.tooMany' : 'hotel.noRooms')}</Note>
               </li>
             ) : null}
             {results.map((r) => {
@@ -198,7 +199,7 @@ export default function HotelRooms({ slug, types }) {
               return (
                 <li key={r.room_type} className={`stay-room${isChosen ? ' stay-room--on' : ''}${can ? '' : ' stay-room--off'}`}>
                   <div className="stay-room-head">
-                    <b translate="no">{r.room_type}</b>
+                    <b translate="no">{localName(r.room_type, lang)}</b>
                     <span className="stay-muted">{t('guestsUpTo', { n: r.max_guests })}</span>
                   </div>
                   {r.fits_guests === false ? (
@@ -249,7 +250,7 @@ export default function HotelRooms({ slug, types }) {
         <div className="stay-card" ref={requestRef}>
           <h2>{t('requestTitle')}</h2>
           <p className="stay-muted" style={{ margin: '-4px 0 16px', fontSize: 14 }}>
-            <span translate="no">{chosen.room_type}</span> · {searched.checkIn} → {searched.checkOut} · {formatMoney(chosen.total)}
+            <span translate="no">{localName(chosen.room_type, lang)}</span> · {searched.checkIn} → {searched.checkOut} · {formatMoney(chosen.total)}
           </p>
           <form onSubmit={submit} className="stay-stack" noValidate>
             {sendError && (

@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs'
 import { LANGUAGES, LANG_BY_CODE, DICTS, DEFAULT_LANG, toLatin, pickLang, fromBrowserTag, translate, SERVER_ERRORS, serverErrorKey, weekdayLabels, monthTitle } from '../src/pages/stay/i18n/core.js'
 import { AMENITIES, CANCELLATION_POLICIES } from '../src/lib/amenities.js'
+import { NAME_ROWS, localName } from '../src/pages/stay/commonNames.js'
+import { describeOffer } from '../src/pages/stay/packagesText.js'
 
 let pass = 0
 let fail = 0
@@ -107,6 +109,16 @@ ok('седмица на всеки език: 7 различни кратки е�
 ok('месец: „Октомври 2026“ на български', monthTitle('bg-BG', 2026, 9) === 'Октомври 2026', monthTitle('bg-BG', 2026, 9))
 ok('месец: October 2026 / Οκτώβριος 2026 / Octombrie 2026', monthTitle('en-GB', 2026, 9) === 'October 2026' && monthTitle('el-GR', 2026, 9) === 'Οκτώβριος 2026' && monthTitle('ro-RO', 2026, 9) === 'Octombrie 2026', [monthTitle('en-GB', 2026, 9), monthTitle('el-GR', 2026, 9), monthTitle('ro-RO', 2026, 9)].join(' / '))
 ok('месец на македонски и сръбски (кирилица и латиница)', /^Октомври 2026$/.test(monthTitle('mk-MK', 2026, 9)) && /^Октобар 2026$/.test(monthTitle('sr-RS', 2026, 9)) && /^Oktobar 2026$/.test(monthTitle('sr-Latn-RS', 2026, 9)), [monthTitle('mk-MK', 2026, 9), monthTitle('sr-RS', 2026, 9), monthTitle('sr-Latn-RS', 2026, 9)].join(' / '))
+
+/* ---------- честите имена на стаи, сезони и оферти ---------- */
+ok('имена: всеки ред има 6 езика, без празни', NAME_ROWS.every((r) => r.length === 6 && r.every((c) => c && c === c.trim())))
+ok('имена: гръцкият е на гръцки (освен заемки), кирилица няма в en/el/ro', NAME_ROWS.every((r) => GREEK.test(r[2]) && !CYR.test(r[1] + r[2] + r[5])))
+ok('имена: „Двойна стая“ на всеки език', ['bg', 'en', 'el', 'mk', 'sr', 'sr-latn', 'ro'].map((l) => localName('Двойна стая', l)).join('|') === 'Двойна стая|Double room|Δίκλινο δωμάτιο|Двокреветна соба|Двокреветна соба|Dvokrevetna soba|Cameră dublă')
+ok('имена: разпознава се без значение от главни букви и интервали', localName('  двойна   СТАЯ ', 'en') === 'Double room')
+ok('имена: гръцки собственик → български гост', localName('Καλοκαίρι', 'bg') === 'Лято')
+ok('имена: непознато име остава както е', localName('Стая „Морски бриз“', 'en') === 'Стая „Морски бриз“' && localName('6+1', 'el') === '6+1' && localName('', 'en') === '' && localName(null, 'en') === null)
+ok('имена: на същия език изписването на собственика се пази', localName('двойна стая', 'bg') === 'двойна стая')
+ok('имена: офертата ползва преведеното име', describeOffer({ kind: 'percent_off', name: 'Месец', percent: 25, min_nights: 30 }, (k) => k, 'en-GB', 'en').title === 'Month')
 
 console.log(`test-stay-i18n: ${pass} успешни, ${fail} провалени`)
 process.exit(fail ? 1 : 0)

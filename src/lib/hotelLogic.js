@@ -103,6 +103,14 @@ export function bookingSpan(b, days) {
 /** Свободните стаи по дни — за реда най-долу в таблицата. */
 export const freePerDay = (rooms, bookings, days) => days.map((iso) => dayStats(rooms, bookings, iso).free)
 
+/** Другите стаи от същия вид, които побират гостите — за заявка, чиято стая вече е заета. */
+export function otherRooms(room, rooms, guests) {
+  const type = (r) => (r.room_type || r.name || '').trim()
+  return (rooms ?? [])
+    .filter((r) => room?.parent_id && r.id !== room.id && r.parent_id === room.parent_id && type(r) === type(room) && Number(r.max_guests) >= Number(guests))
+    .sort((a, b) => String(a.name).localeCompare(String(b.name), 'bg', { numeric: true }))
+}
+
 /** Ред от публичния отговор hotel_availability → може ли гостът да поиска този вид стая. */
 export function canRequestType(row, nightsCount) {
   return !!row && row.rooms_free > 0 && !!row.room_slug && row.fits_guests !== false && Number(row.total) > 0 && nightsCount >= (row.min_nights ?? 1)

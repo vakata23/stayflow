@@ -32,7 +32,7 @@ function GuestCardRow({ property }) {
       </div>
 
       <div className="min-w-0 flex-1">
-        <p className="font-medium text-ink">{property.name}</p>
+        <p className="font-medium text-ink" translate="no">{property.name}</p>
         <p className="truncate font-mono text-xs text-ink-muted">{link}</p>
       </div>
 

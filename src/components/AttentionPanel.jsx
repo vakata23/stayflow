@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { CheckCircle2, ChevronRight, Inbox, Wallet, AlertTriangle, ClipboardCheck, FileText, MessageCircle, ShieldAlert } from 'lucide-react'
+import { CheckCircle2, ChevronRight, Inbox, Wallet, AlertTriangle, ClipboardCheck, FileText, MessageCircle, ShieldAlert, CalendarX2 } from 'lucide-react'
 import { buildAttentionItems } from '../lib/attentionLogic'
 
 const ICONS = {
@@ -12,6 +12,8 @@ const ICONS = {
   'declarations-data': FileText,
   'arrivals-tomorrow': MessageCircle,
   safety: ShieldAlert,
+  'calendar-clash': CalendarX2,
+  'calendar-failed': CalendarX2,
 }
 const TONES = {
   accent: 'bg-accent-soft text-accent',
@@ -45,7 +47,7 @@ export default function AttentionPanel({ facts }) {
       </div>
       <ul className="px-2 pb-2 sm:px-4">
         {items.map((item) => {
-          const Icon = ICONS[item.key]
+          const Icon = ICONS[item.key] ?? AlertTriangle
           return (
             <li key={item.key}>
               <Link

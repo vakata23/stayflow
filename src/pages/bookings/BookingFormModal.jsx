@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react'
 import { supabase } from '../../lib/supabase'
-import { nightsBetween, formatDateBG } from '../../lib/dates'
+import { nightsBetween, formatDateBG, addDays, fromISODate, toISODate } from '../../lib/dates'
+import { splitSyncNote, joinSyncNote } from '../../lib/icalSync'
 import { fetchPropertySettings, DEFAULT_SETTINGS } from '../../lib/propertySettings'
 import {
   BOOKING_SOURCES,
@@ -62,6 +63,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
   const touristTaxTouched = useRef(false)
 
   const isEdit = Boolean(initial?.id)
+  const syncNote = splitSyncNote(initial?.notes).system
 
   useEffect(() => {
     if (!open) return
@@ -80,6 +82,8 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
       ...empty,
       property_id: properties[0]?.id ?? '',
       ...defaults,
+      // нова резервация от календара: предлагаме една нощувка, за да не остава напускането празно
+      ...(!initial && defaults?.check_in && !defaults.check_out ? { check_out: toISODate(addDays(fromISODate(defaults.check_in), 1)) } : {}),
       ...(initial
         ? {
             ...initial,
@@ -88,7 +92,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             tourist_tax: initial.tourist_tax ?? '',
             guest_phone: initial.guest_phone ?? '',
             guest_email: initial.guest_email ?? '',
-            notes: initial.notes ?? '',
+            notes: splitSyncNote(initial.notes).own,
           }
         : {}),
     })
@@ -180,6 +184,27 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, values.num_guests, nights, settings.tourist_tax, greek, climate?.total])
 
+  const taxNow = greek ? climate.total : suggestTouristTax(values.num_guests, nights, settings.tourist_tax)
+  const commissionNow = suggestCommission(values.total_price, settings.ota_commission_pct)
+  const differs = (value, now) => nights > 0 && Number(now) > 0 && Math.abs(Number(value || 0) - Number(now)) > 0.004
+  const taxStale = touristTaxTouched.current && differs(values.tourist_tax, taxNow)
+  const commissionStale = isOtaSource(values.source) && commissionTouched.current && differs(values.commission, commissionNow)
+  const priceStale =
+    isEdit && Number(initial.total_price) > 0 && Number(values.total_price) === Number(initial.total_price) && (values.check_in !== initial.check_in || values.check_out !== initial.check_out)
+  const applyRate = (key, amount, touched) => {
+    dirty.current = true
+    touched.current = false
+    setValues((v) => ({ ...v, [key]: amount }))
+  }
+  const rateNote = (key, amount, touched) => (
+    <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-warning-ink" data-testid={`rate-${key}`}>
+      <span>{`По ставката сега: ${Number(amount).toFixed(2)} €`}</span>
+      <button type="button" className="btn btn-secondary btn-sm" onClick={() => applyRate(key, amount, touched)}>
+        Приложи
+      </button>
+    </p>
+  )
+
   // грешката е най-горе във формата — довеждаме я на екрана, иначе изглежда, че бутонът не прави нищо
   useEffect(() => {
     if (error) errorRef.current?.scrollIntoView({ block: 'center' })
@@ -267,7 +292,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
         tourist_tax: Number(values.tourist_tax) || 0,
         source: values.source,
         status: values.status,
-        notes: values.notes.trim() || null,
+        notes: joinSyncNote(syncNote, values.notes, isEdit && values.status !== initial.status) || null,
       }
 
       // Втора защита: ако базата отхвърли записа (състезателна заявка),
@@ -322,7 +347,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             <Select value={values.property_id} onChange={set('property_id')}>
               <option value="">— Изберете имот —</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} translate="no">
                   {p.name}
                 </option>
               ))}
@@ -358,7 +383,7 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
           </div>
 
           <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="Обща цена (€)">
+            <Field label="Обща цена (€)" hint={priceStale ? 'Датите са сменени, а цената е същата — проверете я.' : undefined}>
               <Input
                 type="number"
                 min={0}
@@ -390,17 +415,23 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
 
           <div className={`grid gap-5 ${isOtaSource(values.source) ? 'sm:grid-cols-2' : ''}`}>
             {isOtaSource(values.source) && (
-              <Field
-                label="Комисиона на платформата (€)"
-                hint={`Предложена от ${settings.ota_commission_pct}% за този имот — може да редактирате.`}
-              >
-                <Input type="number" min={0} step="0.01" value={values.commission} onChange={setCommission} />
-              </Field>
+              <div>
+                <Field
+                  label="Комисиона на платформата (€)"
+                  hint={commissionStale ? undefined : `Предложена от ${settings.ota_commission_pct}% за този имот — може да редактирате.`}
+                >
+                  <Input type="number" min={0} step="0.01" value={values.commission} onChange={setCommission} />
+                </Field>
+                {commissionStale && rateNote('commission', commissionNow, commissionTouched)}
+              </div>
             )}
+            <div>
             <Field
               label={greek ? 'Такса „Климатична устойчивост“ (€)' : 'Туристически данък (€)'}
               hint={
-                greek
+                taxStale
+                  ? undefined
+                  : greek
                   ? climate.nights > 0
                     ? `Предложена: ${climate.peakNights}×${climate.peakRate} € сезон + ${climate.offNights}×${climate.offRate} € извън сезон, на жилище, не на човек. Може да редактирате.`
                     : 'Въведете датите за автоматично предложение.'
@@ -411,9 +442,11 @@ export default function BookingFormModal({ open, onClose, onSaved, properties, i
             >
               <Input type="number" min={0} step="0.01" value={values.tourist_tax} onChange={setTouristTax} />
             </Field>
+            {taxStale && rateNote('tourist_tax', taxNow, touristTaxTouched)}
+            </div>
           </div>
 
-          <Field label="Бележки">
+          <Field label="Бележки" hint={syncNote ? 'Резервацията е внесена от външен календар. Тук са само вашите бележки.' : undefined}>
             <Textarea rows={3} value={values.notes} onChange={set('notes')} placeholder="Късно настаняване, домашен любимец…" />
           </Field>
 

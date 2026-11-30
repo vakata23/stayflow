@@ -12,6 +12,9 @@
 [functions."ical-sync-scheduled"]
   schedule = "*/30 * * * *"
 
+[functions."guest-messages-scheduled"]
+  schedule = "*/30 * * * *"
+
 # API endpoint-ите трябва да се хванат ПРЕДИ SPA fallback-а —
 # правилата се обхождат отгоре надолу и първото съвпадение печели.
 [[redirects]]
@@ -47,6 +50,11 @@
 [[redirects]]
   from = "/api/stripe-webhook"
   to = "/.netlify/functions/stripe-webhook"
+  status = 200
+
+[[redirects]]
+  from = "/api/guest-mail-status"
+  to = "/.netlify/functions/guest-mail-status"
   status = 200
 
 # SPA — react-router поема САМО познатите адреси на приложението. Всичко останало получава истинска 404

@@ -1512,5 +1512,73 @@ await asErr('021: описанията трябва да са обект', 'auth
 await db.exec(sql021);
 ok('021: е идемпотентна', (await db.query("select count(*)::int n from pg_policies where policyname in ('paid_access_insert','paid_access_update')")).rows[0].n === 38);
 
+/* ---------------------------------------------------------------- 022: календари, автоматични имейли, стягане на достъпа */
+const sql022 = readFileSync(join(projectDir, 'supabase/migrations/022_calendars_messages.sql'), 'utf8');
+await db.exec(`update properties set ical_url = '  https://cal.example.com/m1.ics ' where id = '${M1}'; update properties set ical_url = 'не е адрес' where id = '${M2}';
+  alter table storage.objects enable row level security;
+  insert into storage.objects (bucket_id, name) values ('property-images', '${A}/m1/a.jpg'), ('property-images', '${B}/x/b.jpg');`);
+await db.exec(sql022);
+ok('022: пуска се без грешка', true);
+let cals = (await db.query('select property_id::text pid, url from property_calendars order by url')).rows;
+ok('022: досегашният адрес става календар (подрязан; невалидният не се пренася)', cals.length === 1 && cals[0].pid === M1 && cals[0].url === 'https://cal.example.com/m1.ics', JSON.stringify(cals));
+await as('authenticated', A, `insert into property_calendars (property_id, url, label) values ('${M1}', 'https://cal.example.com/booking.ics', 'Booking')`);
+r = await as('authenticated', A, `select count(*)::int n from property_calendars where property_id = '${M1}'`);
+ok('022: собственикът държи няколко календара на имот', r[0].n === 2);
+await asErr('022: един адрес само веднъж', 'authenticated', A, `insert into property_calendars (property_id, url) values ('${M1}', 'https://cal.example.com/booking.ics')`, /duplicate key/);
+await asErr('022: само http/https', 'authenticated', A, `insert into property_calendars (property_id, url) values ('${M1}', 'file:///etc/passwd')`, /check constraint/);
+r = await as('authenticated', B, 'select count(*)::int n from property_calendars');
+ok('022: друг собственик не ги вижда', r[0].n === 0);
+await asErr('022: друг не добавя към чужд имот', 'authenticated', B, `insert into property_calendars (property_id, url) values ('${M1}', 'https://x.example.com/a.ics')`, /row-level security/);
+r = await as('anon', null, 'select count(*)::int n from property_calendars');
+ok('022: анонимен не вижда календари', r[0].n === 0);
+await grant('suspended');
+await asErr('022: спрян акаунт не добавя календар', 'authenticated', A, `insert into property_calendars (property_id, url) values ('${M1}', 'https://cal.example.com/3.ics')`, /row-level security/);
+await grant('active');
+
+r = (await db.query(`insert into property_settings (property_id) values ('${M1}') on conflict (property_id) do update set property_id = excluded.property_id returning auto_messages, auto_messages_since, message_lang`)).rows[0];
+ok('022: имейлите са изключени по подразбиране', r.auto_messages === false && r.auto_messages_since === null && r.message_lang === 'bg', JSON.stringify(r));
+await as('authenticated', A, `update property_settings set auto_messages = true, auto_messages_since = now(), message_lang = 'el' where property_id = '${M1}'`);
+ok('022: собственикът ги включва', (await db.query(`select auto_messages from property_settings where property_id = '${M1}'`)).rows[0].auto_messages === true);
+await asErr('022: непознат език се отказва', 'authenticated', A, `update property_settings set message_lang = 'xx' where property_id = '${M1}'`, /property_settings_message_lang/);
+ok('022: резервациите по подразбиране получават имейли', (await db.query(`select no_auto_messages from bookings where id = '${G1}'`)).rows[0].no_auto_messages === false);
+
+await db.exec(`insert into guest_messages (booking_id, kind) values ('${G1}', 'confirm')`);
+await expectError('022: едно съобщение не се записва два пъти', `insert into guest_messages (booking_id, kind) values ('${G1}', 'confirm')`, /duplicate key/);
+r = await as('authenticated', A, 'select kind, status, attempts from guest_messages');
+ok('022: собственикът вижда дневника', r.length === 1 && r[0].status === 'sending' && r[0].attempts === 1, JSON.stringify(r));
+r = await as('authenticated', B, 'select count(*)::int n from guest_messages');
+ok('022: друг не го вижда', r[0].n === 0);
+await asErr('022: собственикът не пише в дневника', 'authenticated', A, `insert into guest_messages (booking_id, kind) values ('${G1}', 'after_stay')`, /row-level security/);
+await as('authenticated', A, "update guest_messages set status = 'sent'");
+ok('022: и не го променя', (await db.query('select status from guest_messages')).rows[0].status === 'sending');
+
+r = await as('anon', null, "select count(*)::int n from storage.objects where bucket_id = 'property-images'");
+ok('022: снимките не се изброяват анонимно', r[0].n === 0, String(r[0].n));
+r = await as('authenticated', A, "select name from storage.objects where bucket_id = 'property-images'");
+ok('022: собственикът вижда само своите', r.length === 1 && r[0].name.startsWith(A), JSON.stringify(r));
+const exec = async (fn) => (await db.query(`select has_function_privilege('anon', '${fn}', 'execute') a, has_function_privilege('authenticated', '${fn}', 'execute') u`)).rows[0];
+for (const fn of ['public.handle_new_user()', 'public.access_grant_for_new_profile()', 'public.invoices_unique_number()']) {
+  const x = await exec(fn);
+  ok(`022: ${fn} не се вика отвън`, x.a === false && x.u === false, JSON.stringify(x));
+}
+const adm = await exec('public.admin_clients()');
+ok('022: admin_clients само за влезли (вътре проверява администратор)', adm.a === false && adm.u === true, JSON.stringify(adm));
+r = (await db.query("select count(*)::int n from pg_proc where pronamespace = 'public'::regnamespace and proname in ('season_covers','money_entries_unauto_on_edit','access_grants_touch') and coalesce(array_to_string(proconfig, ','), '') like '%search_path=public%'")).rows[0];
+ok('022: трите функции имат search_path', r.n === 3, String(r.n));
+await db.exec(`insert into auth.users values ('33333333-3333-3333-3333-333333333333')`);
+ok('022: нов потребител пак получава профил', (await db.query("select count(*)::int n from profiles where user_id = '33333333-3333-3333-3333-333333333333'")).rows[0].n === 1);
+await as('authenticated', A, `delete from bookings where id = '${G1}'`);
+ok('022: триенето на резервация трие и дневника ѝ', (await db.query('select count(*)::int n from guest_messages')).rows[0].n === 0);
+await db.exec(`update properties set slug = coalesce(slug, 'zaetost-022'), is_listed = true where id = '${M1}';
+  delete from bookings where property_id = '${M1}';
+  insert into bookings (property_id, guest_name, check_in, check_out) values ('${M1}', 'Минал', ${D(-30)}, ${D(-25)}), ('${M1}', 'Тече', ${D(-2)}, ${D(2)}), ('${M1}', 'Далеч', ${D(900)}, ${D(903)});`);
+const slug022 = (await db.query(`select slug from properties where id = '${M1}'`)).rows[0].slug;
+r = await as('anon', null, `select to_char(night, 'YYYY-MM-DD') n, night - (now() at time zone 'Europe/Sofia')::date as off from busy_nights('${slug022}', ${D(-60)}, ${D(2000)})`);
+ok('022: публичната заетост е само от днес нататък и до около две години', JSON.stringify(r.map((x) => Number(x.off))) === '[0,1]', JSON.stringify(r));
+await db.exec(`update properties set is_listed = false where id = '${M1}'`);
+ok('022: непубликуван имот → нищо', (await as('anon', null, `select * from busy_nights('${slug022}', ${D(0)}, ${D(30)})`)).length === 0);
+await db.exec(sql022);
+ok('022: е идемпотентна (и не дублира календарите)', (await db.query('select count(*)::int n from property_calendars')).rows[0].n === 2);
+
 console.log(`\n${pass} успешни, ${fail} провалени\n`);
 process.exit(fail ? 1 : 0);

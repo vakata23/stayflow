@@ -29,7 +29,7 @@ export async function sendTelegram({ token, chatId, text }) {
   }
 }
 
-export async function sendEmail({ apiKey, from, to, subject, html }) {
+export async function sendEmail({ apiKey, from, to, subject, html, text, replyTo }) {
   if (!apiKey) throw new Error('RESEND_API_KEY не е конфигуриран.')
   if (!from) throw new Error('RESEND_FROM_EMAIL не е конфигуриран.')
 
@@ -39,7 +39,7 @@ export async function sendEmail({ apiKey, from, to, subject, html }) {
       Authorization: `Bearer ${apiKey}`,
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ from, to, subject, html }),
+    body: JSON.stringify({ from, to, subject, html, text, reply_to: replyTo }),
   })
   if (!res.ok) {
     const data = await res.json().catch(() => null)

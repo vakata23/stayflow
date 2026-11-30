@@ -289,7 +289,7 @@ export default function ListingSetup() {
         className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-ink-soft hover:text-ink"
       >
         <ArrowLeft className="h-4 w-4" />
-        {property.name}
+        <span translate="no">{property.name}</span>
       </Link>
 
       <PageHeader

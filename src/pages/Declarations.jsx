@@ -221,7 +221,7 @@ export default function Declarations() {
                 <Select value={propertyId} onChange={(e) => setPropertyId(e.target.value)}>
                   <option value="">Всички</option>
                   {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
+                    <option key={p.id} value={p.id} translate="no">
                       {p.name}
                     </option>
                   ))}
@@ -256,10 +256,10 @@ export default function Declarations() {
                       <tr key={b.id}>
                         <Td>
                           <Link to={`/bookings?focus=${b.id}`} className="font-semibold text-accent hover:underline">
-                            {b.guest_name}
+                            <span translate="no">{b.guest_name}</span>
                           </Link>
                         </Td>
-                        <Td>{it.propertyName}</Td>
+                        <Td><span translate="no">{it.propertyName}</span></Td>
                         <Td>{formatDateBG(b.check_out)}</Td>
                         <Td numeric>{b.total_price == null ? '—' : formatMoney(b.total_price)}</Td>
                         <Td>
@@ -295,9 +295,9 @@ export default function Declarations() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <Link to={`/bookings?focus=${b.id}`} className="font-semibold text-accent hover:underline">
-                            {b.guest_name}
+                            <span translate="no">{b.guest_name}</span>
                           </Link>
-                          <p className="text-sm text-ink-soft">{it.propertyName}</p>
+                          <p className="text-sm text-ink-soft" translate="no">{it.propertyName}</p>
                         </div>
                         <StateBadge item={it} />
                       </div>

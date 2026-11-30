@@ -141,7 +141,7 @@ export default function CleaningNotes() {
             >
               <option value="all">Всички имоти</option>
               {properties.map((p) => (
-                <option key={p.id} value={p.id}>
+                <option key={p.id} value={p.id} translate="no">
                   {p.name}
                 </option>
               ))}
@@ -178,7 +178,7 @@ export default function CleaningNotes() {
                         >
                           {issueTypeLabel(note.issue_type)}
                         </span>
-                        <span className="text-sm font-medium text-ink">
+                        <span className="text-sm font-medium text-ink" translate="no">
                           {propertyName(note.property_id)}
                         </span>
                         <span className="text-xs text-ink-muted">

@@ -254,7 +254,7 @@ export default function BookingsList() {
                 <Select value={propertyId} onChange={(e) => setPropertyId(e.target.value)} className="sm:w-auto sm:min-w-44">
                   <option value="all">Всички</option>
                   {properties.map((p) => (
-                    <option key={p.id} value={p.id}>
+                    <option key={p.id} value={p.id} translate="no">
                       {p.name}
                     </option>
                   ))}
@@ -360,8 +360,8 @@ export default function BookingsList() {
                         {initials(b.guest_name)}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold leading-tight">{b.guest_name}</span>
-                        <span className="block truncate text-sm text-ink-soft">{propertyName(b.property_id)}</span>
+                        <span className="block truncate font-semibold leading-tight" translate="no">{b.guest_name}</span>
+                        <span className="block truncate text-sm text-ink-soft" translate="no">{propertyName(b.property_id)}</span>
                       </span>
                       <span className={`inline-flex shrink-0 rounded-md px-2 py-0.5 text-xs font-semibold ${STATUS_STYLES[b.status]}`}>{statusLabel(b.status)}</span>
                     </span>
@@ -426,10 +426,10 @@ export default function BookingsList() {
                   {visible.map((b) => (
                     <tr key={b.id} onClick={() => openEditor(b)} className="cursor-pointer">
                       <td>
-                        <p className="font-semibold text-ink">{b.guest_name}</p>
+                        <p className="font-semibold text-ink" translate="no">{b.guest_name}</p>
                         {b.guest_phone && <p className="text-xs text-ink-muted">{b.guest_phone}</p>}
                       </td>
-                      <td className="text-ink-soft">{propertyName(b.property_id)}</td>
+                      <td className="text-ink-soft" translate="no">{propertyName(b.property_id)}</td>
                       <td className="text-ink-soft">{formatDateBG(b.check_in)}</td>
                       <td className="text-ink-soft">{formatDateBG(b.check_out)}</td>
                       <td className="num text-ink-soft">{nightsBetween(b.check_in, b.check_out)}</td>

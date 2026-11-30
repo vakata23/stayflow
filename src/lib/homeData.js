@@ -1,7 +1,7 @@
 import { supabase } from './supabase'
 import { incompleteBookingsFilter } from './bookings'
 import { addDays, toISODate } from './dates'
-import { pickUnpaid, sumOutstanding, UNPAID_LOOKBACK_DAYS } from './attentionLogic'
+import { pickUnpaid, sumOutstanding, calendarProblems, UNPAID_LOOKBACK_DAYS } from './attentionLogic'
 import { fetchDeclarationFacts } from './registry'
 import { fetchSafetyFacts } from './safety'
 
@@ -9,7 +9,7 @@ import { fetchSafetyFacts } from './safety'
 export async function fetchAttentionFacts(today) {
   const lookbackFrom = toISODate(addDays(new Date(`${today}T12:00:00`), -UNPAID_LOOKBACK_DAYS))
   const tomorrow = toISODate(addDays(new Date(`${today}T12:00:00`), 1))
-  const [requests, incomplete, balances, cleaning, declarations, safety, arrivals] = await Promise.all([
+  const [requests, incomplete, balances, cleaning, declarations, safety, arrivals, calendars] = await Promise.all([
     supabase.from('booking_requests').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
     incompleteBookingsFilter(supabase.from('bookings').select('id', { count: 'exact', head: true })),
     supabase
@@ -25,6 +25,8 @@ export async function fetchAttentionFacts(today) {
     fetchSafetyFacts(today).catch(() => ({})),
     // гости, които пристигат утре — за съобщението „Преди пристигане“
     supabase.from('bookings').select('id').eq('check_in', tomorrow).neq('status', 'cancelled').limit(20),
+    // календари за внос (миграция 022) — без таблицата няма какво да се покаже
+    supabase.from('property_calendars').select('property_id, last_ok, last_result'),
   ])
 
   const unpaid = pickUnpaid(balances.data, today, lookbackFrom)
@@ -36,6 +38,7 @@ export async function fetchAttentionFacts(today) {
     overdueCleaning: cleaning.count ?? 0,
     ...declarations,
     ...safety,
+    ...calendarProblems(calendars.data),
     arrivalsTomorrow: arrivals.data?.length ?? 0,
     arrivalsTomorrowId: arrivals.data?.[0]?.id ?? null,
   }
@@ -43,15 +46,19 @@ export async function fetchAttentionFacts(today) {
 
 /** Данните за „Първи стъпки“. Грешка в някоя заявка (напр. липсваща таблица) просто брои като „не е направено“. */
 export async function fetchChecklistFacts() {
-  const [props, photos, seasons, bookings, notify] = await Promise.all([
+  const [props, photos, seasons, bookings, notify, calendars] = await Promise.all([
     supabase.from('properties').select('id, name, base_price, is_listed, ical_url').order('created_at'),
     supabase.from('property_photos').select('property_id'),
     supabase.from('price_seasons').select('property_id'),
     supabase.from('bookings').select('id', { count: 'exact', head: true }),
     supabase.from('notification_targets').select('id', { count: 'exact', head: true }),
+    supabase.from('property_calendars').select('property_id, url'),
   ])
+  // миграция 022: календарите са в отделна таблица; без нея остава адресът в самия имот
+  const properties = props.data ?? []
+  const synced = new Map((calendars.data ?? []).map((c) => [c.property_id, c.url]))
   return {
-    properties: props.data ?? [],
+    properties: calendars.error ? properties : properties.map((x) => ({ ...x, ical_url: synced.get(x.id) ?? null })),
     photoPropertyIds: (photos.data ?? []).map((r) => r.property_id),
     seasonPropertyIds: (seasons.data ?? []).map((r) => r.property_id),
     bookingCount: bookings.count ?? 0,

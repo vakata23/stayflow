@@ -15,7 +15,7 @@ export const COMPANY = {
 }
 
 /** Дата на последната промяна на двата документа (показва се в тях). Сменя се при всяка смислена редакция. */
-export const LEGAL_UPDATED = '2026-11-12'
+export const LEGAL_UPDATED = '2026-11-30'
 
 /** Задължителните полета за администратор по GDPR (чл. 13): кой е и как се свързваме с него. */
 export const REQUIRED_COMPANY_FIELDS = ['name', 'email']

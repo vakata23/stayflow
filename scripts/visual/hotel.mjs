@@ -201,7 +201,7 @@ try {
   await page.goto(`${base}/calendar`)
   await settle(page)
   const calOpts = await page.locator('main select').first().locator('option').allInnerTexts()
-  ok('общ календар: изборът на имот няма хотела, а стаите му', !calOpts.includes('Хотел „Слънце“') && calOpts.includes('Стая 101') && calOpts.includes('Стая 202'), calOpts.join(','))
+  ok('общ календар: изборът на имот няма хотела, а стаите му с името му отпред', !calOpts.includes('Хотел „Слънце“') && calOpts.includes('Хотел „Слънце“ · Стая 101') && calOpts.includes('Хотел „Слънце“ · Стая 202'), calOpts.join(','))
   await page.goto(`${base}/bookings`)
   await settle(page)
   await page.getByRole('button', { name: /Нова резервация/ }).first().click()

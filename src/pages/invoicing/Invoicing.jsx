@@ -173,10 +173,10 @@ export default function Invoicing() {
                         {inv.cancelled_at && <span className="ml-2 font-sans text-xs font-semibold text-danger-ink">Анулирана</span>}
                       </td>
                       <td className="px-5 py-3.5 font-medium text-ink">
-                        {inv.guest_details?.name ?? inv.bookings?.guest_name ?? '—'}
+                        <span translate="no">{inv.guest_details?.name ?? inv.bookings?.guest_name ?? '—'}</span>
                       </td>
                       <td className="px-5 py-3.5 text-ink-soft">
-                        {inv.bookings ? propertyName(inv.bookings.property_id) : '—'}
+                        <span translate="no">{inv.bookings ? propertyName(inv.bookings.property_id) : '—'}</span>
                       </td>
                       <td className="px-5 py-3.5 text-ink-soft">{formatDateBG(inv.issue_date)}</td>
                       <td className="px-5 py-3.5 font-semibold text-ink">

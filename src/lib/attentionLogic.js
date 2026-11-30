@@ -30,6 +30,18 @@ export function sumOutstanding(rows) {
   return rows.reduce((s, r) => s + Number(r.outstanding), 0)
 }
 
+/** Календарите с проблем при последния внос (миграция 022): нечетими и със застъпване. */
+export function calendarProblems(rows) {
+  const failed = (rows ?? []).filter((c) => c.last_ok === false)
+  const clashing = (rows ?? []).filter((c) => c.last_ok !== false && /!\d/.test(c.last_result ?? ''))
+  return {
+    calendarsFailed: failed.length,
+    calendarsFailedProperty: failed[0]?.property_id ?? null,
+    calendarClashes: clashing.length,
+    calendarClashProperty: clashing[0]?.property_id ?? null,
+  }
+}
+
 /** Подрежда ги по спешност: гост чака отговор → пари → грешни приходи → почистване. */
 export function buildAttentionItems({
   pendingRequests = 0,
@@ -46,6 +58,10 @@ export function buildAttentionItems({
   declarationsDataSoonId = null,
   safetyExpired = 0,
   safetyExpiring = 0,
+  calendarsFailed = 0,
+  calendarsFailedProperty = null,
+  calendarClashes = 0,
+  calendarClashProperty = null,
 }) {
   const items = []
   if (pendingRequests > 0) {
@@ -56,6 +72,27 @@ export function buildAttentionItems({
       count: pendingRequests,
       title: pendingRequests === 1 ? 'Нова заявка от гост' : `${pendingRequests} нови заявки от гости`,
       detail: 'Приемете или откажете — гостът чака отговор.',
+    })
+  }
+  // двойна резервация е по-спешна от всичко след заявките
+  if (calendarClashes > 0) {
+    items.push({
+      key: 'calendar-clash',
+      to: calendarClashProperty ? `/properties/${calendarClashProperty}` : '/properties',
+      tone: 'warning',
+      count: calendarClashes,
+      title: 'Застъпване при внос от календар',
+      detail: 'Проверете датите в имота — възможна е двойна резервация.',
+    })
+  }
+  if (calendarsFailed > 0) {
+    items.push({
+      key: 'calendar-failed',
+      to: calendarsFailedProperty ? `/properties/${calendarsFailedProperty}` : '/properties',
+      tone: 'warning',
+      count: calendarsFailed,
+      title: calendarsFailed === 1 ? 'Календар не се внася' : `${calendarsFailed} календара не се внасят`,
+      detail: 'Отворете имота и проверете адреса — новите резервации не идват.',
     })
   }
   // Гърция: срокът за декларация е законов — просрочената е пред парите, чакащата е след тях.
