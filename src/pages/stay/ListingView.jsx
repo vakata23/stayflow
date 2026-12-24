@@ -54,6 +54,7 @@ import HotelRooms from './HotelRooms'
 import LocationMap from '../../components/LocationMap'
 import LegalLinks from '../../components/LegalLinks'
 import { withLinks } from '../../lib/legalI18n'
+import { apiBase } from '../../lib/appUrl'
 import { prefersReducedMotion, shortPrice, useInView } from './useStayEffects'
 import './stay.css'
 
@@ -267,7 +268,7 @@ export default function ListingView({ property, reviews, seasons = [], packages 
 
     setSending(true)
     try {
-      const res = await fetch('/api/booking-request', {
+      const res = await fetch(`${apiBase()}/api/booking-request`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

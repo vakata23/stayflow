@@ -23,7 +23,7 @@ import { ROOM_LABELS, orderByRooms, amenityHintsFromRooms, suggestCoverId, brigh
 import { buildDescription } from '../../lib/descriptionTemplate'
 import { accentFromImage } from '../../lib/accentColor'
 import { slugify, SLUG_RE } from '../../lib/slug'
-import { appOrigin } from '../../lib/appUrl'
+import { apiBase, appOrigin } from '../../lib/appUrl'
 import { PageHeader, Card, Button, Alert, Spinner, Field, Input, Select, Textarea } from '../../components/ui'
 import PropertyPhotosManager from '../../components/PropertyPhotosManager'
 
@@ -251,7 +251,7 @@ export default function ListingSetup() {
     if (error) return setNotice(error.message)
     setRun({ id: runId, status: 'queued', created_at: new Date().toISOString() })
     setStep('processing')
-    fetch('/api/analyze-photos', {
+    fetch(`${apiBase()}/api/analyze-photos`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token}` },
       body: JSON.stringify({ run_id: runId }),

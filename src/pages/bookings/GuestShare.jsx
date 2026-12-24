@@ -84,9 +84,9 @@ export default function GuestShare({ booking, payments: current = null }) {
     setBusy(true)
     setError(null)
     try {
-      const [{ generateConfirmationPdf }, { downloadBlob }] = await Promise.all([import('../../lib/confirmationPdf'), import('../../lib/invoicePdf')])
+      const [{ generateConfirmationPdf }, { downloadBlob }] = await Promise.all([import('../../lib/confirmationPdf'), import('../../lib/downloadBlob')])
       const { blob, filename } = await generateConfirmationPdf(confirmationData({ booking, property, owner, payments }), booking)
-      downloadBlob(blob, filename)
+      await downloadBlob(blob, filename)
     } catch (e) {
       setError('PDF не се създаде: ' + (e.message ?? e))
     }

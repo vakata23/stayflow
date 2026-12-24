@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import { apiBase } from './appUrl'
 
 /**
  * Иска от сървъра линк за плащане с карта (Stripe) за капаро или остатък по резервацията. Сумата се смята на сървъра.
@@ -9,7 +10,7 @@ export async function requestPaymentLink(bookingId, kind) {
     const {
       data: { session },
     } = await supabase.auth.getSession()
-    const res = await fetch('/api/stripe-checkout', {
+    const res = await fetch(`${apiBase()}/api/stripe-checkout`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session?.access_token ?? ''}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({ booking_id: bookingId, kind }),

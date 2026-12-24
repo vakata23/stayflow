@@ -3,6 +3,7 @@ import { Globe, Copy, Check, ExternalLink } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import { fetchPropertySettings } from '../lib/propertySettings'
 import { SLUG_RE, slugify } from '../lib/slug'
+import { appOrigin } from '../lib/appUrl'
 import { LANGUAGES } from '../pages/stay/i18n'
 import { Card, Field, Input, Textarea, Button, Alert } from './ui'
 
@@ -33,7 +34,7 @@ export default function PublicListingCard({ property, onSaved }) {
     }
   }, [property.id])
 
-  const publicUrl = slug ? `${window.location.origin}/stay/${slug}` : ''
+  const publicUrl = slug ? `${appOrigin()}/stay/${slug}` : ''
 
   const copyLink = async () => {
     try {
@@ -192,7 +193,7 @@ export default function PublicListingCard({ property, onSaved }) {
             </p>
             <div className="flex items-center gap-2">
               <code className="flex-1 truncate text-sm text-ink">
-                {window.location.origin}/stay/{property.slug}
+                {appOrigin()}/stay/{property.slug}
               </code>
               <Button type="button" variant="secondary" onClick={copyLink} className="shrink-0 !py-2">
                 {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}

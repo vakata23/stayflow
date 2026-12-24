@@ -17,6 +17,7 @@ startDomTranslation()
     )
   })
 
-// Service worker: регистрация и проверка за нова версия след пълното зареждане
-if (document.readyState === 'complete') setupPwa()
+if (import.meta.env.MODE === 'native') import('./lib/native').then((m) => m.setupNative())
+// Service worker: регистрация и проверка за нова версия след пълното зареждане; апликацията няма такъв, тя носи файловете си
+else if (document.readyState === 'complete') setupPwa()
 else window.addEventListener('load', setupPwa, { once: true })

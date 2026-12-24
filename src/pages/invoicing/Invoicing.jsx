@@ -6,7 +6,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { formatDateBG, nightsBetween } from '../../lib/dates'
 import { formatMoney } from '../../lib/money'
-import { generateInvoicePdf, downloadBlob } from '../../lib/invoicePdf'
+import { generateInvoicePdf } from '../../lib/invoicePdf'
+import { downloadBlob } from '../../lib/downloadBlob'
 import { PageHeader, Card, Button, Alert, Spinner, EmptyState } from '../../components/ui'
 import InvoiceModal from './InvoiceModal'
 
@@ -76,7 +77,7 @@ export default function Invoicing() {
           : { checkIn: '', checkOut: '', nights: 0 },
         amount: invoice.amount,
       })
-      downloadBlob(blob, filename)
+      await downloadBlob(blob, filename)
     } catch (err) {
       setError('Неуспешно сваляне: ' + err.message)
     } finally {

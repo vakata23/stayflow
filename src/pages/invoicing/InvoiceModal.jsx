@@ -4,7 +4,8 @@ import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../context/AuthContext'
 import { nightsBetween, formatDateBG, todayISO } from '../../lib/dates'
 import { nextInvoiceNumber } from '../../lib/invoices'
-import { generateInvoicePdf, downloadBlob } from '../../lib/invoicePdf'
+import { generateInvoicePdf } from '../../lib/invoicePdf'
+import { downloadBlob } from '../../lib/downloadBlob'
 import { Field, Input, Select, Button, Alert } from '../../components/ui'
 import { useDialogA11y } from '../../lib/useDialogA11y'
 
@@ -124,7 +125,8 @@ export default function InvoiceModal({ open, onClose, onSaved, bookings, propert
         },
         amount: Number(amount),
       })
-      downloadBlob(blob, filename)
+      // вече е издадена: провалено споделяне не е провалено издаване, PDF-ът се тегли пак от списъка
+      await downloadBlob(blob, filename).catch(() => {})
 
       onSaved()
       onClose()

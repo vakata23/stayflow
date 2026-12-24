@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { Bell, Mail, Send, Trash2, CheckCircle2, XCircle, Clock } from 'lucide-react'
 import { supabase } from '../lib/supabase'
+import { apiBase } from '../lib/appUrl'
 import { useAuth } from '../context/AuthContext'
 import { PageHeader, Card, Field, Input, Select, Button, Alert, Spinner, EmptyState } from '../components/ui'
 
@@ -96,7 +97,7 @@ export default function Notifications() {
     try {
       const { error } = await supabase.rpc('send_test_notification', { p_target_id: target.id })
       if (error) throw error
-      await fetch('/api/process-outbox', {
+      await fetch(`${apiBase()}/api/process-outbox`, {
         method: 'POST',
         headers: { Authorization: `Bearer ${session.access_token}` },
       })

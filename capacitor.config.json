@@ -2,5 +2,10 @@
   "appId": "bg.stayflow.app",
   "appName": "StayFlow",
   "webDir": "dist",
-  "backgroundColor": "#f8fafc"
+  "backgroundColor": "#f6efe3",
+  "plugins": {
+    "SystemBars": {
+      "style": "LIGHT"
+    }
+  }
 }

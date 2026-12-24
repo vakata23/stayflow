@@ -1,6 +1,7 @@
 import { toISODate, fromISODate, todayISO, MONTHS_BG } from './dates'
 import { getAppLang, appLocale } from '../i18n/appLang'
 import { monthName } from './localeDates'
+import { downloadBlob } from './downloadBlob'
 
 export function addMonths(date, n) {
   return new Date(date.getFullYear(), date.getMonth() + n, date.getDate())
@@ -121,9 +122,5 @@ export function downloadCsv(filename, headers, rows) {
   const lines = [headers.map(escape).join(';'), ...rows.map((row) => row.map(escape).join(';'))]
   // BOM, за да отвори Excel кирилицата без да я чупи.
   const blob = new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(blob)
-  link.download = filename
-  link.click()
-  URL.revokeObjectURL(link.href)
+  return downloadBlob(blob, filename)
 }

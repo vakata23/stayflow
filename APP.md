@@ -54,21 +54,14 @@
 Android и iOS. Папките `android/` и `ios/` вече съществуват, с брандирани икони
 и splash екрани.
 
-### ⚠️ Важно преди билд: публичен адрес
+### Публичен адрес
 
-Нативното приложение зарежда кода локално на телефона, затова гост линковете и
-iCal адресите трябва да сочат към реалния ти уеб домейн, а не към телефона.
-Преди да билднеш за нативно, задай в `.env`:
-
-```
-VITE_PUBLIC_URL=https://вашия-сайт.netlify.app
-```
-
-(За уеб/Netlify билда остави тази променлива празна.)
+Апликацията зарежда екраните от телефона, а връзките и заявките към сървъра сочат към сайта. Адресът е в `.env.native`
+и се взима сам от `npm run cap:sync`. При нов домейн се сменя там.
 
 ### Android (работи на Windows)
 
-**Нужно:** [Android Studio](https://developer.android.com/studio) (безплатно).
+**Нужно:** [Android Studio](https://developer.android.com/studio) (безплатно) и Java 21 (с Java 25 от новото Studio Gradle 8.14 не тръгва).
 
 ```bash
 # Билдва уеб кода, синхронизира и отваря Android Studio
@@ -108,13 +101,7 @@ npm run cap:sync
 
 ## Икони на приложението
 
-Иконите (teal фон с бяла вълна) са генерирани автоматично за всички размери —
-уеб, Android и iOS. Изходните изображения са в `assets/icon.png` и
-`assets/splash.png`. За да ги смениш, замени тези два файла и изпълни:
-
-```bash
-npx @capacitor/assets generate --iconBackgroundColor '#1b787c' --splashBackgroundColor '#1b787c'
-```
+Теракотен фон с къщичката (като `public/icon-512.png`). Изходните изображения са `assets/icon.png` и `assets/splash.png`.
 
 ---
 

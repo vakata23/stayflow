@@ -172,10 +172,13 @@ export default defineConfig(({ mode }) => {
       react(),
       tailwindcss(),
       icalDevPlugin(env),
+      // апликацията: без „cover“ телефонът сам пази място за часа и жестовата лента
+      mode === 'native' && { name: 'stayflow-native-viewport', transformIndexHtml: (html) => html.replace(', viewport-fit=cover', '') },
       bookingRequestDevPlugin(env),
       processOutboxDevPlugin(env),
       analyzePhotosDevPlugin(env),
       VitePWA({
+        disable: mode === 'native',
         registerType: 'autoUpdate',
         // Регистрацията е в src/pwa.js (след „load“, не блокира изобразяването) — там се проверява и за нова версия.
         injectRegister: false,

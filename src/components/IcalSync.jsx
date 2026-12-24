@@ -7,6 +7,7 @@ import { loadCalendars, addCalendar, removeCalendar, markSynced } from '../lib/c
 import { todayISO, formatDateBG } from '../lib/dates'
 import { translateBookingError } from '../lib/bookings'
 import { appOrigin, apiBase } from '../lib/appUrl'
+import { downloadBlob } from '../lib/downloadBlob'
 import { Card, Field, Input, Button, Alert } from './ui'
 
 const MAX_CALENDARS = 8
@@ -235,11 +236,7 @@ export default function IcalSync({ property, onBookingsChanged }) {
     })
 
     const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' })
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(blob)
-    link.download = `${property.name.replace(/[^\wа-яА-Я -]/g, '')}.ics`
-    link.click()
-    URL.revokeObjectURL(link.href)
+    await downloadBlob(blob, `${property.name.replace(/[^\wа-яА-Я -]/g, '')}.ics`)
   }
 
   return (
