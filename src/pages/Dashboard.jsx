@@ -11,6 +11,7 @@ import { Card, Spinner, Alert, EmptyState, Button, PageHeader } from '../compone
 import CountUp from '../components/CountUp'
 import AttentionPanel from '../components/AttentionPanel'
 import GettingStarted from '../components/GettingStarted'
+import InstallPrompt from '../components/InstallPrompt'
 import { fetchAttentionFacts, fetchChecklistFacts } from '../lib/homeData'
 import { rise, useIntro } from '../lib/motion'
 
@@ -220,13 +221,14 @@ export default function Dashboard() {
         action={
           !loading &&
           properties.length > 0 && (
-            <Link to="/bookings?new=1" className="btn">
+            <Link to="/bookings?new=1" className="btn max-lg:hidden">
               <Plus className="h-4 w-4" aria-hidden="true" />
               Нова резервация
             </Link>
           )
         }
       />
+      <InstallPrompt className="mt-6" />
       <div className="mt-8 sm:mt-10" />
 
       {error && <Alert>{error}</Alert>}
@@ -235,7 +237,7 @@ export default function Dashboard() {
         <Card>
           <Spinner />
         </Card>
-      ) : properties.length === 0 ? (
+      ) : error ? null : properties.length === 0 ? (
         checklist ? (
           <GettingStarted facts={checklist} welcome />
         ) : (

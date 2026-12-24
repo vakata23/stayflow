@@ -377,8 +377,8 @@ ok('quote_stay: смесва ценово правило (3 нощувки × 10
   show(r[0], ['nights', 'accommodation_total', 'cleaning_fee', 'tourist_tax', 'total', 'deposit', 'min_nights', 'fits_guests', 'is_available']));
 r = await as('anon', null, `select fits_guests from quote_stay('studio-1','2027-07-03','2027-07-05',5)`);
 ok('quote_stay: 5 гости > max_guests(2) → fits_guests=false (все пак връща цена)', r[0].fits_guests === false);
-r = await as('anon', null, `select is_available from quote_stay('studio-1','2026-12-21','2026-12-22',1)`);
-ok('quote_stay: застъпване със съществуваща резервация (Гост 1) → is_available=false', r[0].is_available === false);
+r = await as('anon', null, `select is_available from quote_stay('studio-1','2027-03-15','2027-03-16',1)`);
+ok('quote_stay: застъпване със съществуваща резервация (b7…bb, март 2027) → is_available=false', r[0].is_available === false);
 r = await as('anon', null, `select * from quote_stay('studio-1','2020-01-01','2020-01-03',1)`);
 ok('quote_stay: check_in в миналото (спрямо България) → 0 реда', r.length === 0);
 r = await as('anon', null, `select * from quote_stay('studio-1','2027-07-05','2027-07-03',1)`);

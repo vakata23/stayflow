@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, MessageCircle } from 'lucide-react'
-import { PLANS, PLAN_KEYS, yearlyPrice, FREE_MONTHS_YEARLY, TRIAL_DAYS } from '../../lib/accessLogic'
+import { PLANS, PLAN_KEYS, TRIAL_DAYS } from '../../lib/accessLogic'
 import { PAINS, FEATURES, STEPS, PLAN_FEATURES, FAQ, TESTIMONIALS } from '../../lib/landingContent'
 import { viberUrl, telUrl, mailtoUrl, contactPhone, contactEmail } from '../../lib/contact'
 import { COMPANY } from '../../lib/legal'
@@ -15,7 +15,7 @@ import '../stay/stay.css'
 import './demo.css'
 import './landing.css'
 
-/** Началната страница „/“ за невлезли: полза → болки → какво получавате → сметка → цени → стъпки → екрани → въпроси → заявка. */
+/** Началната страница „/“ за невлезли: полза → болки → какво получавате → сметка → пакети → стъпки → екрани → въпроси → заявка. */
 export default function Landing({ title, description }) {
   const wide = useWide('(min-width: 1000px)')
   // Залепената лента на телефон се показва САМО след героя и докато формата не е на екрана — иначе са 3 еднакви бутона наведнъж.
@@ -61,9 +61,9 @@ export default function Landing({ title, description }) {
             <img src="/brand/logo-horizontal.png" alt="" width="1100" height="241" />
           </Link>
           <nav className="demo-nav" aria-label="Вход и достъп">
-            <a href="#ceni" className="demo-link lp-hide-s">
-              Цени
-            </a>
+            <Link to="/demo" className="demo-link lp-hide-s">
+              Виж демото
+            </Link>
             <Link to="/login" className="demo-link">
               Вход
             </Link>
@@ -167,23 +167,16 @@ export default function Landing({ title, description }) {
           </div>
         </section>
 
-        {/* 5. Цени */}
-        <section id="ceni" className="demo-sec" aria-labelledby="lp-price">
+        {/* 5. Пакети (без цена) */}
+        <section id="paketi" className="demo-sec" aria-labelledby="lp-plans">
           <div className="stay-wrap">
-            <h2 id="lp-price">Цени</h2>
-            <p className="demo-lead">
-              Месечен абонамент, хостингът е включен. При плащане за година — {FREE_MONTHS_YEARLY} месеца безплатно.
-            </p>
+            <h2 id="lp-plans">Пакети</h2>
+            <p className="demo-lead">Според това колко имота имате. Първо разгледайте демото, после го пробвайте с вашите имоти.</p>
             <ul className="lp-plans">
               {PLAN_KEYS.map((k) => (
-                <li key={k} className={k === 'plus' ? 'lp-plan lp-plan--hot' : 'lp-plan'}>
-                  {k === 'plus' && <span className="lp-plan__badge">Най-изгоден</span>}
+                <li key={k} className="lp-plan">
                   <h3>{PLANS[k].name}</h3>
                   <p className="lp-plan__for">{PLANS[k].blurb}</p>
-                  <p className="lp-plan__price">
-                    <b>{PLANS[k].monthly} €</b> / месец
-                  </p>
-                  <p className="lp-plan__year">или {yearlyPrice(k)} € на година</p>
                   <ul>
                     {PLAN_FEATURES[k].map((t) => (
                       <li key={t}>
@@ -191,8 +184,11 @@ export default function Landing({ title, description }) {
                       </li>
                     ))}
                   </ul>
-                  <Link to={`/access?plan=${k}`} className={k === 'plus' ? 'stay-btn stay-btn--block' : 'stay-btn-outline stay-btn--block'}>
-                    Опитай {PLANS[k].name} безплатно
+                  <Link to={`/access?plan=${k}`} className="stay-btn stay-btn--block">
+                    Искам да го пробвам
+                  </Link>
+                  <Link to="/demo" className="stay-btn-outline stay-btn--block">
+                    Виж демото
                   </Link>
                 </li>
               ))}

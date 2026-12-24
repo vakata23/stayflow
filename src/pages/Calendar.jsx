@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { CalendarDays, ChevronLeft, ChevronRight, Plus, Building2, Search, Ban, Tag } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import {
@@ -46,6 +46,7 @@ const readView = () => {
 
 export default function Calendar() {
   const now = new Date()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [saved] = useState(readView)
   const [year, setYear] = useState(saved?.year ?? now.getFullYear())
   const [month, setMonth] = useState(saved?.month ?? now.getMonth())
@@ -188,6 +189,20 @@ export default function Calendar() {
     setModalOpen(true)
   }
 
+  // плаващият „+“ (/calendar?new=1): изчаква резервациите, за да предложи свободен имот
+  useEffect(() => {
+    if (searchParams.get('new') !== '1' || properties.length === 0 || loading) return
+    openNewBooking(todayISO())
+    setSearchParams(
+      (p) => {
+        p.delete('new')
+        return p
+      },
+      { replace: true }
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [properties, searchParams, loading])
+
   const stopPricing = () => {
     setPriceMode(false)
     setPicked(null)
@@ -270,18 +285,19 @@ export default function Calendar() {
         title="Календар"
         description="Заетост по дни. Свободен ден отваря нова резервация, а зает — списъка за деня."
         action={
-          <div className="flex flex-wrap gap-2">
-            <Button variant="secondary" onClick={() => setFreeOpen(true)} disabled={properties.length === 0}>
-              <Search className="h-4 w-4" />
+          <div className="flex w-full flex-wrap gap-2 max-sm:*:grow sm:w-auto">
+            <Button variant="secondary" className="max-sm:px-2" onClick={() => setFreeOpen(true)} disabled={properties.length === 0}>
+              <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
               Свободни дати
             </Button>
             {blocksOn && (
-              <Button variant="secondary" onClick={() => openNewBooking(today, { is_block: true })} disabled={properties.length === 0}>
-                <Ban className="h-4 w-4" />
+              <Button variant="secondary" className="max-sm:px-2" onClick={() => openNewBooking(today, { is_block: true })} disabled={properties.length === 0}>
+                <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
                 Блокирай дати
               </Button>
             )}
-            <Button onClick={() => openNewBooking(today)} disabled={properties.length === 0}>
+            {/* на телефон същото прави плаващият бутон „+“ */}
+            <Button className="max-lg:hidden" onClick={() => openNewBooking(today)} disabled={properties.length === 0}>
               <Plus className="h-4 w-4" />
               Нова резервация
             </Button>
@@ -289,7 +305,7 @@ export default function Calendar() {
         }
       />
 
-      {properties.length === 0 && !loading ? (
+      {properties.length === 0 && !loading && !error ? (
         <div className="mt-8">
           <EmptyState
             icon={Building2}

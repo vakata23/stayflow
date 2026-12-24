@@ -8,9 +8,11 @@ import hotel from './hotel.js'
 import payments from './payments.js'
 import fixes from './fixes.js'
 import landing from './landing.js'
+import app from './app.js'
 
 export default {
   ...landing.en,
+  ...app.en,
   ...properties,
   ...screens,
   ...greece.en,
@@ -61,7 +63,7 @@ export default {
   "Достъпът ви е на пауза": "Your access is paused",
   "Срокът на достъпа е изтекъл. Данните и резервациите ви са запазени — щом го подновим, всичко е на мястото си.": "Your access period has ended. Your data and bookings are saved — once we renew it, everything will be right where you left it.",
   "Пробата ви приключи": "Your trial has ended",
-  "Надяваме се да ви е била полезна. Изберете пакет (от 9 € на месец) — данните и резервациите ви са запазени и всичко е на мястото си.": "We hope it was useful. Choose a plan (from €9 per month) — your data and bookings are saved and everything is in place.",
+  "Надяваме се да ви е била полезна. Пишете ни, за да продължите — данните и резервациите ви са запазени и всичко е на мястото си.": "We hope it was useful. Write to us to continue — your data and bookings are saved and everything is in place.",
   "Достъпът ви е спрян": "Your access has been suspended",
   "Данните и резервациите ви са запазени. Свържете се с нас и ще го възстановим.": "Your data and bookings are saved. Contact us and we will restore it.",
   "Пишете ни във Viber": "Message us on Viber",

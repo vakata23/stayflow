@@ -178,6 +178,7 @@ export default function BookingsList() {
               Експорт CSV
             </Button>
             <Button
+              className="max-lg:hidden"
               onClick={() => {
                 setEditing(null)
                 setModalOpen(true)

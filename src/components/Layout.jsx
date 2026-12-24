@@ -31,6 +31,7 @@ import { Modal } from './ui'
 import BottomNav from './BottomNav'
 import AppLangSwitch from '../i18n/AppLangSwitch'
 import LegalLinks from './LegalLinks'
+import { OfflineBar } from './Offline'
 import { useAppLang } from '../i18n/appLang'
 import { viberUrl } from '../lib/contact'
 
@@ -164,6 +165,8 @@ export default function Layout() {
   const { user, profile, signOut, access } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  // от календара формата се отваря в самия календар, с попълнени дати; иначе в „Резервации“
+  const newBookingPage = location.pathname === '/calendar' ? '/calendar' : '/bookings'
   const { lang } = useAppLang()
   const [moreOpen, setMoreOpen] = useState(false)
   const [pendingRequests, setPendingRequests] = useState(0)
@@ -254,6 +257,7 @@ export default function Layout() {
 
       <main className="lg:pl-[17.25rem]">
         <div className="mx-auto max-w-[72rem] px-4 pb-[calc(9rem+env(safe-area-inset-bottom))] pt-2 sm:px-6 lg:px-12 lg:pb-20 lg:pt-12">
+          <OfflineBar />
           {access?.expiresSoon && !access.isAdmin && (
             <div role="status" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-warning-soft px-4 py-3 text-warning-ink">
               {access.trial ? (
@@ -288,7 +292,7 @@ export default function Layout() {
           type="button"
           className="fab lg:hidden"
           aria-label="Нова резервация"
-          onClick={() => navigate('/bookings?new=1')}
+          onClick={() => navigate(`${newBookingPage}?new=1`, { replace: location.pathname === newBookingPage })}
         >
           <Plus className="h-6 w-6" aria-hidden="true" />
         </button>

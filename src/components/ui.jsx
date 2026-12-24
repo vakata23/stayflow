@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, useState } from 'react'
-import { Loader2, X, AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react'
+import { Loader2, X, AlertCircle, AlertTriangle, CheckCircle2, Info, WifiOff } from 'lucide-react'
 
 /**
  * Общи компоненти на приложението. Стиловете са в src/styles/components.css и
@@ -10,6 +10,7 @@ import { Loader2, X, AlertCircle, AlertTriangle, CheckCircle2, Info } from 'luci
 
 import { DURATION, prefersReducedMotion } from '../lib/motion'
 import { useBackClose } from '../lib/useBackClose'
+import { useOnline } from '../lib/device'
 
 export const cx = (...parts) => parts.filter(Boolean).join(' ')
 
@@ -133,6 +134,9 @@ const ALERT_ICONS = { error: AlertCircle, warning: AlertTriangle, success: Check
 
 export function Alert({ kind = 'error', title, children, className = '' }) {
   const Icon = ALERT_ICONS[kind] ?? AlertCircle
+  // Прекъсната мрежа: браузърът дава „Failed to fetch“ / „Load failed“ (Safari) — казваме го на човешки език
+  const text = [children].flat().filter((c) => typeof c === 'string').join('')
+  if (/Failed to fetch|Load failed|NetworkError/.test(text)) children = 'Няма връзка. Проверете интернета и опитайте пак.'
   return (
     <div role={kind === 'error' ? 'alert' : 'status'} className={cx('alert', `alert-${kind}`, className)}>
       <Icon aria-hidden="true" />
@@ -191,6 +195,18 @@ export function Stat({ label, value, hint, icon: Icon, className = '' }) {
 }
 
 export function EmptyState({ icon: Icon, title, description, action }) {
+  // Без мрежа „празно“ не значи, че няма данни: не казваме „Първо добавете имот“, докато екранът не се зареди наново
+  const online = useOnline()
+  const [offline, setOffline] = useState(!online)
+  useEffect(() => {
+    if (!online) setOffline(true)
+  }, [online])
+  if (offline) {
+    Icon = WifiOff
+    title = 'Данните не са заредени'
+    description = 'Запазени са. Ще се покажат, щом има интернет и обновите екрана.'
+    action = null
+  }
   return (
     <div className="empty">
       {Icon && (

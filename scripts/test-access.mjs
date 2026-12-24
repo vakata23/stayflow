@@ -1,8 +1,8 @@
-// Логика на платения достъп без браузър: пакети, цени, състояние на достъпа, удължаване, заявка, калкулатор.
+// Логика на платения достъп без браузър: пакети, състояние на достъпа, удължаване, заявка, калкулатор.
 //   node scripts/test-access.mjs
 import {
-  PLANS, yearlyPrice, planForBand, addMonthsIso, daysBetween, extendUntil, accessState, validateAccessRequest,
-  requestErrorMessage, commissionCost, todayIso, paysForItself, BANDS, TRIAL_DAYS, addDaysIso, trialUntil,
+  PLANS, planForBand, addMonthsIso, daysBetween, extendUntil, accessState, validateAccessRequest,
+  requestErrorMessage, commissionCost, todayIso, BANDS, TRIAL_DAYS, addDaysIso, trialUntil,
 } from '../src/lib/accessLogic.js'
 
 let pass = 0
@@ -16,11 +16,10 @@ const ok = (cond, name, extra = '') => {
 }
 const eq = (a, b, name) => ok(JSON.stringify(a) === JSON.stringify(b), name, `получи ${JSON.stringify(a)}, очаквано ${JSON.stringify(b)}`)
 
-/* пакети (vkcompany.site/produkti) */
-eq([PLANS.start.monthly, PLANS.plus.monthly, PLANS.pro.monthly], [9, 19, 39], 'цени 9 / 19 / 39 € на месец')
+/* пакети: само колко имота и потребители; без цена (решение от 2026-12-24) */
+ok(Object.values(PLANS).every((p) => !('monthly' in p)), 'пакетите нямат цена')
 eq([PLANS.start.properties, PLANS.plus.properties, PLANS.pro.properties], [3, 10, 30], 'до 3 / 10 / 30 имота')
 eq([PLANS.start.users, PLANS.plus.users, PLANS.pro.users], [1, 3, 10], 'до 1 / 3 / 10 потребители')
-eq([yearlyPrice('start'), yearlyPrice('plus'), yearlyPrice('pro')], [90, 190, 390], 'година = 10 месеца (2 безплатни)')
 eq(planForBand('1-3'), 'start', '1–3 имота → Старт')
 eq(planForBand('4-10'), 'plus', '4–10 → Плюс')
 eq(planForBand('11-30'), 'pro', '11–30 → Про')
@@ -99,8 +98,6 @@ eq(commissionCost({ nights: 40, price: 70, percent: 15 }), { month: 420, year: 5
 eq(commissionCost({ nights: 10, price: -1, percent: 15 }), null, 'отрицателна цена')
 eq(commissionCost({ nights: 10, price: 70, percent: 41 }), null, 'комисиона над 40%')
 eq(commissionCost({ nights: 'x', price: 70, percent: 15 }), null, 'не е число')
-eq(paysForItself('start', 2268), true, 'Старт (108 €/год.) се връща от 2268 €')
-eq(paysForItself('pro', 100), false, 'Про не се връща от 100 €')
 
 console.log(`\naccess: ${pass} успешни, ${fail} провалени`)
 process.exit(fail ? 1 : 0)

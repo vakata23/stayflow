@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Eye } from 'lucide-react'
 import AppLangSwitch from '../i18n/AppLangSwitch'
+import InstallPrompt from './InstallPrompt'
 import LegalLinks from './LegalLinks'
 
 export default function AuthLayout({ title, subtitle, children, demoLink = false }) {
@@ -20,6 +21,7 @@ export default function AuthLayout({ title, subtitle, children, demoLink = false
           {subtitle && <p className="mt-1 text-sm text-ink-soft">{subtitle}</p>}
           <div className="mt-6">{children}</div>
         </div>
+        {demoLink && <InstallPrompt className="mt-5" />}
         {demoLink && (
           <p className="mt-5 text-center">
             <Link to="/demo" className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-accent hover:text-accent-ink">

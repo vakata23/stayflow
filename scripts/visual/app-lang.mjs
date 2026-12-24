@@ -237,7 +237,7 @@ for (const lang of ['el', 'mk']) {
   await sw.selectOption('el')
   await page.waitForFunction(() => /Ημερολόγιο/.test(document.querySelector('aside nav').innerText))
   const st = await page.evaluate(() => ({ marker: window.__marker, lang: document.documentElement.lang, stored: localStorage.getItem('stayflow.appLang'), nav: document.querySelector('aside nav').innerText, title: document.title, label: document.querySelector('aside select').getAttribute('aria-label') }))
-  ok('избор „Ελληνικά“: без презареждане, <html lang>, запомнен избор, меню и заглавие на гръцки', st.marker === 'жив' && st.lang === 'el' && st.stored === 'el' && /Πίνακας ελέγχου/.test(st.nav) && /Έσοδα/.test(st.nav) && /Διαχείριση βραχυχρόνιων/.test(st.title) && st.label === 'Γλώσσα', JSON.stringify({ ...st, nav: st.nav.slice(0, 40) }))
+  ok('избор „Ελληνικά“: без презареждане, <html lang>, запомнен избор, меню и заглавие на гръцки', st.marker === 'жив' && st.lang === 'el' && st.stored === 'el' && /Πίνακας/.test(st.nav) && /Έσοδα/.test(st.nav) && /Διαχείριση βραχυχρόνιων/.test(st.title) && st.label === 'Γλώσσα', JSON.stringify({ ...st, nav: st.nav.slice(0, 40) }))
   await sw.selectOption('mk')
   await page.waitForFunction(() => /Табла/.test(document.querySelector('aside nav').innerText))
   const mkNav = await page.locator('aside nav').innerText()

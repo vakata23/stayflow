@@ -1,19 +1,15 @@
 /**
  * Платен достъп до StayFlow — чиста логика (без React и без база), тества се в scripts/test-access.mjs.
- * Цените и пакетите са взети от vkcompany.site/produkti (страница „Продукти“, 2026-11-15): месечен абонамент,
- * при плащане за година — 2 месеца безплатно; пилотна версия, пакетите се включват ръчно.
+ * Пакетите определят само колко имота и потребители има клиентът; включват се ръчно. Цена НЕ се показва никъде
+ * (решение на Иван, 2026-12-24) — scripts/test-site-meta.mjs пази да не се върне.
  */
 
 export const PLANS = {
-  start: { key: 'start', name: 'Старт', monthly: 9, properties: 3, users: 1, blurb: 'за няколко имота' },
-  plus: { key: 'plus', name: 'Плюс', monthly: 19, properties: 10, users: 3, blurb: 'за растящ бизнес' },
-  pro: { key: 'pro', name: 'Про', monthly: 39, properties: 30, users: 10, blurb: 'за много имоти' },
+  start: { key: 'start', name: 'Старт', properties: 3, users: 1, blurb: 'за няколко имота' },
+  plus: { key: 'plus', name: 'Плюс', properties: 10, users: 3, blurb: 'за растящ бизнес' },
+  pro: { key: 'pro', name: 'Про', properties: 30, users: 10, blurb: 'за много имоти' },
 }
 export const PLAN_KEYS = ['start', 'plus', 'pro']
-export const FREE_MONTHS_YEARLY = 2
-
-/** При плащане за година: 12 месеца − 2 безплатни. */
-export const yearlyPrice = (plan) => PLANS[plan].monthly * (12 - FREE_MONTHS_YEARLY)
 
 /** Колко имота има собственикът → кой пакет му трябва (над 30 — по оферта, null). */
 export const BANDS = [
@@ -160,11 +156,4 @@ export function commissionCost({ nights, price, percent }) {
   // нощувките са за всички имоти заедно: най-много 30 имота × 31 нощи
   if (n < 0 || n > 930 || p < 0 || p > 5000 || c < 0 || c > 40) return null
   return { month: Math.round((n * p * c) / 100), year: Math.round((n * p * c * 12) / 100) }
-}
-
-/** Дали годишната комисиона надвишава цената на абонамента за пакета (ориентир, не обещание). */
-export function paysForItself(plan, yearlyCommission) {
-  const cost = PLANS[plan]?.monthly * 12
-  if (!cost || !yearlyCommission) return null
-  return yearlyCommission >= cost
 }

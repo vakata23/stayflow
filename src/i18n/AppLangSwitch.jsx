@@ -14,7 +14,7 @@ export default function AppLangSwitch({ className = '' }) {
         aria-label="Език"
         value={lang}
         onChange={(e) => setLang(e.target.value)}
-        className="control h-10 min-w-0 flex-1 py-0 text-[0.9375rem]"
+        className="control h-11 min-w-0 flex-1 py-0 text-base sm:text-[0.9375rem]"
       >
         {APP_LANGUAGES.map((l) => (
           <option key={l.code} value={l.code} lang={l.html} translate="no">

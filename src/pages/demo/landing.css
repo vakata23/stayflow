@@ -349,7 +349,7 @@
   }
 }
 
-/* цени */
+/* пакети */
 .lp-plans {
   display: grid;
   gap: 18px;
@@ -366,20 +366,6 @@
   border-radius: 22px;
   background: #fffaf1;
 }
-.lp-plan--hot {
-  border: 2px solid var(--stay-accent);
-  background: #fff;
-}
-.lp-plan__badge {
-  position: absolute;
-  top: -13px;
-  left: 22px;
-  padding: 3px 12px;
-  border-radius: 999px;
-  background: var(--stay-accent);
-  color: #fff;
-  font: 700 12.5px/1.5 var(--s-body);
-}
 .lp-plan h3 {
   margin: 0;
   font: 600 1.5rem/1.15 var(--s-display);
@@ -387,19 +373,6 @@
 .lp-plan__for {
   margin: 2px 0 12px;
   color: var(--s-muted);
-}
-.lp-plan__price {
-  margin: 0;
-  color: var(--s-muted);
-}
-.lp-plan__price b {
-  font: 700 2.4rem/1 var(--s-display);
-  color: var(--s-ink);
-}
-.lp-plan__year {
-  margin: 4px 0 14px;
-  color: var(--s-muted);
-  font-size: 14px;
 }
 .lp-plan ul {
   display: grid;
@@ -419,6 +392,9 @@
   flex: none;
   margin-top: 3px;
   color: var(--s-ok);
+}
+.lp-plan > a + a {
+  margin-top: 10px;
 }
 .lp-plan > a {
   margin-top: 0;

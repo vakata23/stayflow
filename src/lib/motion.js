@@ -121,24 +121,3 @@ export function slideIndicator(indicator, target, { animate = true } = {}) {
     { duration: DURATION.base, easing: EASE_OUT }
   )
 }
-
-/**
- * Плавно преместване на елементи, на които мястото е сменено от оформлението (FLIP по X).
- * before — Map(елемент → left от предишното оформление). Връща Map с новите позиции
- * (мерят се преди анимацията, за да не включват нейния transform).
- */
-export function flipX(elements, before, { duration = DURATION.base } = {}) {
-  const els = elements.filter(Boolean)
-  els.forEach((el) => el.getAnimations?.().forEach((a) => a.cancel()))
-  const after = new Map(els.map((el) => [el, el.getBoundingClientRect().left]))
-  if (!prefersReducedMotion()) {
-    for (const el of els) {
-      const prev = before.get(el)
-      if (prev == null || typeof el.animate !== 'function') continue
-      const dx = prev - after.get(el)
-      if (Math.abs(dx) < 0.5) continue
-      el.animate([{ transform: `translateX(${dx}px)` }, { transform: 'none' }], { duration, easing: EASE_OUT })
-    }
-  }
-  return after
-}

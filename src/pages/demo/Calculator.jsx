@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { commissionCost, PLANS } from '../../lib/accessLogic'
+import { Link } from 'react-router-dom'
+import { commissionCost } from '../../lib/accessLogic'
 
 const num = (s) => (s === '' ? NaN : Number(String(s).replace(',', '.')))
 
@@ -37,8 +38,16 @@ export default function Calculator() {
             <p className="lp-calc__big">{fmt(res.month)} € на месец</p>
             <p className="lp-calc__year">≈ {fmt(res.year)} € на година</p>
             <p className="lp-calc__note">
-              Всяка резервация, която дойде директно, оставя тази комисиона у вас. За сравнение: страницата за директни заявки е в пакет {PLANS.pro.name} — {PLANS.pro.monthly} € на месец.
+              Всяка резервация, която дойде директно, оставя тази комисиона у вас.
             </p>
+            <div className="lp-row">
+              <Link to="/access" className="stay-btn">
+                Искам да го пробвам
+              </Link>
+              <Link to="/demo" className="stay-btn-outline">
+                Виж демото
+              </Link>
+            </div>
           </>
         ) : (
           <p>Въведете нощувки (0–930), цена и комисиона (0–40%), за да видите сметката.</p>

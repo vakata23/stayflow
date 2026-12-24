@@ -60,7 +60,7 @@ export default function Login() {
           />
         </Field>
         <div className="flex justify-end">
-          <Link to="/reset-password" className="text-sm font-medium text-accent hover:text-accent-ink">
+          <Link to="/reset-password" className="-my-2 inline-flex min-h-11 items-center text-sm font-medium text-accent hover:text-accent-ink">
             Забравена парола?
           </Link>
         </div>
@@ -68,7 +68,7 @@ export default function Login() {
       </form>
       <p className="mt-6 text-center text-sm text-ink-soft">
         Нямате достъп?{' '}
-        <Link to="/access" className="font-semibold text-accent hover:text-accent-ink">
+        <Link to="/access" className="inline-flex min-h-11 items-center font-semibold text-accent hover:text-accent-ink">
           Заявете го тук
         </Link>
       </p>

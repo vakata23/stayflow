@@ -1,6 +1,6 @@
 // Проверки без браузър за: истинска 404 (всеки адрес от src/App.jsx е в netlify.toml), защитни заглавия, robots.txt,
 // sitemap.xml и преглед на линка (заглавие/OG) за публичните страници. Пускане: node scripts/test-site-meta.mjs
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
 import { injectMeta, PAGES, normalizePath, OG_IMAGE_PATH } from '../netlify/edge-functions/page-meta.js'
@@ -130,6 +130,16 @@ ok(PAGES['/demo'].canonical === '/' && !sm.includes('/demo<'), '/demo: canonical
 ok(/guest=\{<DemoHome home \/>\}/.test(app), 'App.jsx: „/“ за невлезли показва DemoHome')
 // /stay/* не е в page-meta (там работи stay-og.js)
 ok(!Object.keys(PAGES).some((p) => p.startsWith('/stay')), 'page-meta не пипа /stay/*')
+
+// StayFlow няма обявена цена (решение на Иван, 2026-12-24): старите 9 / 19 / 39 € и „2 месеца безплатно“ да не се върнат
+{
+  const files = ['index.html', 'src', 'netlify', 'public'].flatMap((d) =>
+    /\./.test(d) ? [d] : readdirSync(path.join(root, d), { recursive: true }).map((f) => path.join(d, f)))
+  const PRICE = /(?<![\d.,])(?:9|19|39)(?:[.,]00)?\s?€|€\s?(?:9|19|39)(?![\d.,])|(?:от|από|од|from) (?:€\s?)?9(?:\s?€|\b (?:на|τον|a|per))|2 (?:месеца безплатно|μήνες δωρεάν|месеци бесплатно|months free)/i
+  const hits = files.filter((f) => /\.(jsx?|mjs|html|json|css|webmanifest)$/.test(f) && PRICE.test(read(f)))
+  ok(PRICE.test('От 9 € на месец') && PRICE.test('from €9 per month') && PRICE.test('από 9 € τον μήνα') && !PRICE.test('189 € на месец'), 'търсенето на цена наистина хваща цена')
+  ok(hits.length === 0, `няма цена на StayFlow в сайта на нито един език: ${hits.join(', ')}`)
+}
 
 console.log(`\nsite-meta: ${pass} успешни, ${fail} провалени`)
 process.exit(fail ? 1 : 0)

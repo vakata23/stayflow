@@ -107,14 +107,14 @@ const allowed = new Set(['transform', 'opacity'])
     const tabs = [...d.querySelectorAll('.dock-tab')].map((t) => {
       const tr = t.getBoundingClientRect()
       const cs = getComputedStyle(t)
-      return { name: t.getAttribute('aria-label'), w: tr.width, h: tr.height, cur: t.getAttribute('aria-current'), text: t.querySelector('.dock-label')?.textContent.trim() ?? '', color: cs.color }
+      return { name: t.getAttribute('aria-label'), w: tr.width, h: tr.height, cur: t.getAttribute('aria-current'), text: t.querySelector('.dock-label')?.textContent.trim() ?? '', cut: t.querySelector('.dock-label').scrollWidth > t.querySelector('.dock-label').clientWidth, color: cs.color }
     })
     return { gap: innerHeight - r.bottom, left: r.left, right: innerWidth - r.right, bg, tabs, badge: d.querySelector('.dock-badge')?.getAttribute('data-count') ?? null, radius: getComputedStyle(d).borderRadius }
   })
   ok('в лентата има точно 5 места: Табло · Календар · Резервации · Приходи · Още', dock.tabs.length === 5 && ['Табло', 'Календар', 'Резервации', 'Приходи'].every((n, i) => dock.tabs[i].name === n) && /^Още/.test(dock.tabs[4].name), dock.tabs.map((t) => t.name).join(' · '))
   ok('всеки бутон е ≥ 44 × 44 px', dock.tabs.every((t) => t.w >= 44 && t.h >= 44), dock.tabs.map((t) => `${Math.round(t.w)}×${Math.round(t.h)}`).join(' '))
   ok('лентата плава над долния ръб (≥ 12 px) и има поле отстрани', dock.gap >= 12 && dock.left >= 12 && dock.right >= 12, `долу ${Math.round(dock.gap)}, странично ${Math.round(dock.left)}/${Math.round(dock.right)}, радиус ${dock.radius}`)
-  ok('активното място („Табло“) е с aria-current и показва име; неактивните са само икони', dock.tabs[0].cur === 'page' && dock.tabs[0].text === 'Табло' && dock.tabs.slice(1).every((t) => t.cur === null && t.text === ''), JSON.stringify(dock.tabs.map((t) => t.text)))
+  ok('активното място („Табло“) е с aria-current и е единственото; всяко място има видимо име под иконата, без отрязване', dock.tabs[0].cur === 'page' && dock.tabs.slice(1).every((t) => t.cur === null) && dock.tabs.map((t) => t.text).join() === 'Табло,Календар,Резервации,Приходи,Още' && dock.tabs.every((t) => !t.cut), JSON.stringify(dock.tabs.map((t) => t.text)))
   ok('значката на „Още“ показва броя чакащи заявки и е в aria-label', dock.badge === '2' && /2/.test(dock.tabs[4].name), `${dock.badge} / ${dock.tabs[4].name}`)
 
   // контраст на иконите (≥ 3:1) спрямо фона на лентата — и на активния текст върху хапчето
@@ -274,7 +274,7 @@ const allowed = new Set(['transform', 'opacity'])
 
 /* ============================================================ E. натискане и тих скелет */
 {
-  const { ctx, page } = await open({ route: '/bookings' })
+  const { ctx, page } = await open({ route: '/bookings', width: 1280, height: 900 }) // на телефон бутонът е само плюсът долу
   await settle(page)
   const btn = page.getByRole('button', { name: 'Нова резервация' }).first()
   const box = await btn.boundingBox()

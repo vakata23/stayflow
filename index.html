@@ -22,7 +22,10 @@
     <link rel="preload" href="/fonts/literata-cyrillic.woff2" as="font" type="font/woff2" crossorigin />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- Показва се веднага, преди да е дошъл JavaScript; React го сменя при първото изобразяване -->
+    <div id="root"><div style="display:grid;place-items:center;min-height:100dvh;background:#f6efe3"><img src="/brand/logo-horizontal.png" alt="" width="208" height="46" /></div></div>
+    <!-- страниците за гости са на собственика — там без нашето лого -->
+    <script>if (/^\/(stay|embed|guest)\//.test(location.pathname)) document.getElementById('root').textContent = ''</script>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

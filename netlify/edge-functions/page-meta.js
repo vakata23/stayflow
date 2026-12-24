@@ -11,7 +11,7 @@ export const OG_IMAGE_PATH = '/og-default.png'
 export const PAGES = {
   '/': {
     title: 'StayFlow — Управление на краткосрочни наеми',
-    description: 'Резервациите от Airbnb и Booking на едно място: календар, приходи и директни резервации. От 9 € на месец, достъпът се отваря ръчно.',
+    description: 'Резервациите от Airbnb и Booking на едно място: календар, приходи и директни резервации. Вижте демото и го пробвайте 7 дни безплатно.',
   },
   '/login': {
     title: 'Вход | StayFlow',

@@ -175,7 +175,7 @@ export default function Privacy() {
           </li>
           <li>
             <strong className="text-ink">Интерфейсни предпочитания</strong> (<code>stayflow.checklistCollapsed</code>,{' '}
-            <code>stayflow.autoSetupSeen</code>, <code>stayflow.calendarView</code>) — например свито ли е списъкът „Първи стъпки“ и кой месец гледате в календара.
+            <code>stayflow.autoSetupSeen</code>, <code>stayflow.calendarView</code>, <code>stayflow.installHidden</code>) — например свито ли е списъкът „Първи стъпки“, кой месец гледате в календара и дали сте скрили подканата за телефона.
           </li>
           <li>
             <strong className="text-ink">Вашите шаблони за съобщения</strong> (<code>stayflow.msgTemplates</code>) — собствените ви редакции на

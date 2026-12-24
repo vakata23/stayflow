@@ -146,7 +146,7 @@ export default function RequestForm({ defaultPlan = '', idPrefix = 'rf' }) {
             <option value="">Още не знам</option>
             {PLAN_KEYS.map((k) => (
               <option key={k} value={k}>
-                {PLANS[k].name} — {PLANS[k].monthly} €/мес.
+                {PLANS[k].name}
               </option>
             ))}
           </select>

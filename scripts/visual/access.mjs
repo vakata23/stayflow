@@ -1,4 +1,4 @@
-// Платен достъп: продажбена страница „/“ (цени, калкулатор, въпроси, залепена лента), форма „Заяви достъп“,
+// Платен достъп: продажбена страница „/“ (пакети без цена, калкулатор, въпроси, залепена лента), форма „Заяви достъп“,
 // екрани „на пауза“ (чака активиране / изтекъл / спрян / изтича скоро), администраторски екран „Клиенти“,
 // отворено при липсваща миграция 016.   node scripts/visual/access.mjs http://localhost:4175
 import { chromium } from 'playwright'
@@ -57,7 +57,7 @@ for (const width of [360, 390, 768, 1440]) {
   ok(`/ @${width}: един h1 с ползата`, (await page.locator('h1').count()) === 1 && /Резервациите от Airbnb и Booking на едно място/.test(await page.locator('h1').innerText()))
   ok(`/ @${width}: няма хоризонтално препълване`, (await overflow(page)) <= 0, String(await overflow(page)))
   const txt = await page.innerText('body')
-  ok(`/ @${width}: цените 9 / 19 / 39 € на месец и годишните 90 / 190 / 390 €`, /9 €\s*\/ месец/.test(txt) && /19 €\s*\/ месец/.test(txt) && /39 €\s*\/ месец/.test(txt) && /90 € на година/.test(txt) && /190 € на година/.test(txt) && /390 € на година/.test(txt))
+  ok(`/ @${width}: няма цена на StayFlow; пакетите имат „Искам да го пробвам“ и „Виж демото“`, !/(^|[^\d.,])(9|19|39|90|190|390)\s?€/.test(txt) && !/2 месеца безплатно/.test(txt) && (await page.locator('.lp-plan').getByRole('link', { name: 'Искам да го пробвам' }).count()) === 3 && (await page.locator('.lp-plan a[href="/demo"]').count()) === 3)
   ok(`/ @${width}: призивът е „Опитай 7 дни безплатно“, без карта`, /Опитай 7 дни безплатно/.test(txt) && /без карта/i.test(txt))
   ok(`/ @${width}: няма „Създай профил“ и няма „безплатен профил“`, !/Създай профил/i.test(txt) && !/безплатен профил/i.test(txt))
   ok(`/ @${width}: бутоните „Заяви достъп“ водят към /access`, (await page.locator('a[href="/access"]').count()) >= 3)
@@ -68,7 +68,7 @@ for (const width of [360, 390, 768, 1440]) {
     const top = await page.locator('.lp-sticky').isVisible()
     const ctasTop = await page.evaluate(() => [...document.querySelectorAll('a')].filter((a) => /Опитай/.test(a.textContent) && a.getBoundingClientRect().width > 0 && a.getBoundingClientRect().top < innerHeight && a.getBoundingClientRect().bottom > 0).length)
     ok(`/ @${width}: на първия екран на телефон има САМО един бутон „Опитай…“ (не три еднакви)`, !top && ctasTop === 1, `лента ${top}, бутони ${ctasTop}`)
-    await page.evaluate(() => document.getElementById('ceni').scrollIntoView())
+    await page.evaluate(() => document.getElementById('paketi').scrollIntoView())
     await page.waitForTimeout(500)
     ok(`/ @${width}: след героя се показва залепената лента, без плаващ Viber`, (await page.locator('.lp-sticky').isVisible()) && !fab)
     await page.evaluate(() => document.getElementById('dostap').scrollIntoView())
@@ -113,9 +113,9 @@ for (const width of [360, 390, 768, 1440]) {
   await page.fill('#calc-nights', '')
   ok('калкулатор: празно поле не гърми', /Въведете нощувки/.test(await out.innerText()))
   const faq = page.locator('.lp-faq details')
-  ok('въпроси: 6 въпроса, първият е отворен', (await faq.count()) === 7 && (await faq.first().getAttribute('open')) !== null)
+  ok('въпроси: 6 въпроса, първият е отворен', (await faq.count()) === 6 && (await faq.first().getAttribute('open')) !== null)
   await faq.nth(2).locator('summary').click()
-  ok('въпроси: клик отваря отговора за цената (9 €, 19 €, 39 €)', /9 € на месец, Плюс — 19 €, Про — 39 €/.test(await faq.nth(2).innerText()))
+  ok('въпроси: клик отваря отговора; няма въпрос за цена', /Заявявате го с формата/.test(await faq.nth(2).innerText()) && !/Колко струва/.test(await page.locator('.lp-faq').innerText()))
   ok('въпроси: има въпрос за безплатния пробен период (7 дни, без карта)', /7 дни, без карта/.test(await faq.nth(1).innerText()) || /безплатен пробен период/.test(await faq.nth(1).locator('summary').innerText()))
   ok('отзиви: разделът не се показва, докато няма реални отзиви', (await page.locator('.lp-say').count()) === 0)
   await ctx.close()
@@ -236,7 +236,7 @@ for (const width of [360, 390, 768, 1440]) {
   const b = await open(390, { logged: true })
   await go(b.page, '/', 1400)
   const t2 = await b.page.innerText('body')
-  ok('проба изтекла: „Пробата ви приключи“ с цени от 9 € и Viber', /Пробата ви приключи/.test(t2) && /от 9 €/.test(t2) && (await b.page.locator('a[href^="viber://"]').count()) === 1)
+  ok('проба изтекла: „Пробата ви приключи“ без цена, с Viber', /Пробата ви приключи/.test(t2) && !/€/.test(t2) && (await b.page.locator('a[href^="viber://"]').count()) === 1)
   await b.ctx.close()
 }
 

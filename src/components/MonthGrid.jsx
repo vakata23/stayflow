@@ -103,7 +103,7 @@ export default function MonthGrid({ days, bookings, today, shownLanes, propertyN
                           e.stopPropagation()
                           onList(iso)
                         }}
-                        className="block w-full truncate rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-ink-soft hover:bg-sunken"
+                        className="block w-full truncate rounded px-1.5 py-1.5 text-left text-[11px] sm:py-0.5 font-semibold text-ink-soft hover:bg-sunken"
                       >
                         <span className="hidden sm:inline">{`Напускат: ${outCount}`}</span>
                         <span className="sm:hidden" aria-hidden="true">↗ {outCount}</span>
@@ -116,7 +116,7 @@ export default function MonthGrid({ days, bookings, today, shownLanes, propertyN
                           e.stopPropagation()
                           onList(iso)
                         }}
-                        className="block w-full rounded px-1.5 py-0.5 text-left text-[11px] font-semibold text-accent-ink underline"
+                        className="block w-full rounded px-1.5 py-1.5 text-left text-[11px] sm:py-0.5 font-semibold text-accent-ink underline"
                       >
                         +{more} още
                       </button>

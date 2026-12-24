@@ -1,28 +1,24 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { Ellipsis } from 'lucide-react'
-import { flipX, slideIndicator } from '../lib/motion'
+import { slideIndicator } from '../lib/motion'
 
 /**
  * Плаваща долна лента на телефон: 5 места, светла, заоблена, малко над долния ръб
- * (място за жеста). Активният раздел е „хапче“ с икона и име в мек теракот, останалите
- * са само икони. Хапчето се плъзга и сменя ширина с transform (≤ 180 ms, без пружина);
- * при намалено движение се сменя веднага. Всеки бутон е ≥ 44 px и има aria-label с името.
+ * (място за жеста). Всяко място е икона с име под нея; активното е върху „хапче“ в мек теракот.
+ * Хапчето се плъзга с transform (≤ 180 ms, без пружина); при намалено движение се сменя веднага.
+ * Всеки бутон е ≥ 44 px и има aria-label с името.
  */
 export default function BottomNav({ tabs, activeKey, pending = 0, moreOpen, onMore }) {
   const hostRef = useRef(null)
   const pillRef = useRef(null)
-  const parts = useRef({})
-  const before = useRef(new Map())
+  const tabRefs = useRef({})
   const activeRef = useRef(activeKey)
   activeRef.current = activeKey
   const placed = useRef(false)
 
-  const icons = () => Object.values(parts.current).map((p) => p.icon).filter(Boolean)
-
   useLayoutEffect(() => {
-    slideIndicator(pillRef.current, parts.current[activeKey]?.tab, { animate: placed.current })
-    before.current = flipX(icons(), before.current)
+    slideIndicator(pillRef.current, tabRefs.current[activeKey], { animate: placed.current })
     placed.current = true
   }, [activeKey])
 
@@ -30,8 +26,7 @@ export default function BottomNav({ tabs, activeKey, pending = 0, moreOpen, onMo
   useEffect(() => {
     if (typeof ResizeObserver !== 'function') return undefined
     const ro = new ResizeObserver(() => {
-      slideIndicator(pillRef.current, parts.current[activeRef.current]?.tab, { animate: false })
-      before.current = new Map(icons().map((el) => [el, el.getBoundingClientRect().left]))
+      slideIndicator(pillRef.current, tabRefs.current[activeRef.current], { animate: false })
     })
     ro.observe(hostRef.current)
     return () => ro.disconnect()
@@ -49,22 +44,17 @@ export default function BottomNav({ tabs, activeKey, pending = 0, moreOpen, onMo
           const name = isMore && pending > 0 ? `${label}, чакащи заявки: ${pending}` : label
           const body = (
             <>
-              <span
-                className={isMore && pending > 0 ? 'dock-icon dock-icon-badged' : 'dock-icon'}
-                ref={(el) => {
-                  parts.current[key] = { ...parts.current[key], icon: el }
-                }}
-              >
+              <span className="dock-icon">
                 <Icon className="h-[1.375rem] w-[1.375rem]" strokeWidth={active ? 2.1 : 1.8} aria-hidden="true" />
                 {isMore && pending > 0 && (
                   <span className="dock-badge" aria-hidden="true" data-count={pending > 9 ? '9+' : String(pending)} />
                 )}
               </span>
-              {active && <span className="dock-label">{label}</span>}
+              <span className="dock-label">{label}</span>
             </>
           )
           const setTab = (el) => {
-            parts.current[key] = { ...parts.current[key], tab: el }
+            tabRefs.current[key] = el
           }
           return isMore ? (
             <button

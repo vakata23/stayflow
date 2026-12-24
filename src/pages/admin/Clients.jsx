@@ -216,7 +216,7 @@ export default function Clients() {
                         <Select value={c.plan ?? 'start'} onChange={(e) => saveGrant(c, { plan: e.target.value }, 'plan')} disabled={!!base}>
                           {PLAN_KEYS.map((k) => (
                             <option key={k} value={k}>
-                              {PLANS[k].name} · {PLANS[k].monthly} €/мес. · до {PLANS[k].properties} имота
+                              {PLANS[k].name} · до {PLANS[k].properties} имота
                             </option>
                           ))}
                         </Select>
