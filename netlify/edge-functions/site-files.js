@@ -12,6 +12,9 @@ export function robotsTxt(origin) {
     'User-agent: *',
     'Allow: /',
     'Disallow: /api/',
+    // Google Calendar спазва robots.txt: без тези два реда отказва да чете календарите
+    'Allow: /api/ical',
+    'Allow: /api/my-calendar',
     '',
     `Sitemap: ${origin}/sitemap.xml`,
     '',

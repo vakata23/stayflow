@@ -23,6 +23,11 @@
   status = 200
 
 [[redirects]]
+  from = "/api/my-calendar"
+  to = "/.netlify/functions/my-calendar"
+  status = 200
+
+[[redirects]]
   from = "/api/booking-request"
   to = "/.netlify/functions/booking-request"
   status = 200

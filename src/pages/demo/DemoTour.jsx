@@ -45,7 +45,7 @@ export default function DemoTour() {
     <section id="tour" className="demo-sec tour" aria-labelledby="tour-title">
       <div className="stay-wrap">
         <h2 id="tour-title">Какво има вътре</h2>
-        <p className="demo-lead">Това са истинските екрани на приложението, с примерни данни. Изберете функция и вижте как изглежда.</p>
+        <p className="demo-lead">Това са истинските екрани на StayFlow, с примерни данни. Изберете функция и вижте как изглежда.</p>
 
         <div className="tour-tabs" role="tablist" aria-label="Функции на StayFlow" onKeyDown={onKeyDown}>
           {TOUR.map((t, i) => {

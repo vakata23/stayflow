@@ -86,6 +86,7 @@ const origin = 'https://primer.example'
 const robots = robotsTxt(origin)
 ok(/^User-agent: \*$/m.test(robots) && /^Allow: \/$/m.test(robots), 'robots.txt: User-agent + Allow /')
 ok(/^Disallow: \/api\/$/m.test(robots), 'robots.txt: Disallow /api/')
+ok(/^Allow: \/api\/ical$/m.test(robots) && /^Allow: \/api\/my-calendar$/m.test(robots), 'robots.txt пуска Google Calendar до двата календара')
 ok(robots.includes(`Sitemap: ${origin}/sitemap.xml`), 'robots.txt: Sitemap с адреса от заявката')
 ok(!/^Disallow: \/$/m.test(robots), 'robots.txt не блокира целия сайт')
 const sm = sitemapXml(origin)

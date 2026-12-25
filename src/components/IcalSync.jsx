@@ -12,7 +12,7 @@ import { Card, Field, Input, Button, Alert } from './ui'
 
 const MAX_CALENDARS = 8
 
-function CopyField({ value }) {
+export function CopyField({ value }) {
   const [copied, setCopied] = useState(false)
 
   const copy = async () => {
@@ -29,6 +29,7 @@ function CopyField({ value }) {
     <div className="flex gap-2">
       <input
         readOnly
+        aria-label="Адрес на календара"
         value={value}
         onFocus={(e) => e.target.select()}
         className="w-full rounded-lg border border-line-strong bg-sunken px-3 py-2 font-mono text-xs text-ink-soft outline-none"

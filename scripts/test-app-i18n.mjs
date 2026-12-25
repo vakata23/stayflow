@@ -33,8 +33,8 @@ for (const [code, dict] of [['el', el], ['mk', mk]]) {
   const badVars = texts.filter((t) => t in dict && placeholders(t) !== placeholders(dict[t]))
   ok(`${code}: {0}, {1}… са същите като в оригинала`, badVars.length === 0, badVars.slice(0, 5).join(' | '))
   const stale = Object.keys(dict).filter((k) => !texts.includes(k))
-  // заглавие на страницата, слепеното изречение за почистването и шаблоните за сглобени в кода текстове (описание на правило, „5-о число“)
-  ok(`${code}: освен текстовете от кода има само 7 допълнителни записа`, stale.length === 7, stale.map((s) => s.slice(0, 40)).join(' | '))
+  // заглавие на страницата, слепеното изречение за почистването и шаблоните за сглобени в кода текстове (описание на правило, „5-о число“); имената на трите демо имота (demoData.js)
+  ok(`${code}: освен текстовете от кода има само 10 допълнителни записа`, stale.length === 10, stale.map((s) => s.slice(0, 40)).join(' | '))
   ok(`${code}: няма празни и недокоснати преводи с интервали накрая`, Object.values(dict).every((v) => v && v === v.trim() || /^[\s\S]*[ ,.]$/.test(v) === false))
 }
 

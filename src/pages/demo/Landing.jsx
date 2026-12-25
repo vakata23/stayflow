@@ -5,7 +5,9 @@ import { PLANS, PLAN_KEYS, TRIAL_DAYS } from '../../lib/accessLogic'
 import { PAINS, FEATURES, STEPS, PLAN_FEATURES, FAQ, TESTIMONIALS } from '../../lib/landingContent'
 import { viberUrl, telUrl, mailtoUrl, contactPhone, contactEmail } from '../../lib/contact'
 import { COMPANY } from '../../lib/legal'
+import { DEMO_PROPERTIES } from '../../lib/demoData'
 import AppLangSwitch from '../../i18n/AppLangSwitch'
+import BookingBoard from './BookingBoard'
 import DemoTour from './DemoTour'
 import Calculator from './Calculator'
 import RequestForm from './RequestForm'
@@ -15,7 +17,13 @@ import '../stay/stay.css'
 import './demo.css'
 import './landing.css'
 
-/** Началната страница „/“ за невлезли: полза → болки → какво получавате → сметка → пакети → стъпки → екрани → въпроси → заявка. */
+const HOME_PHOTOS = {
+  'morski-apartament-dve-terasi': '/demo/terrace-3-1200.webp',
+  'svetal-apartament-sofia': '/demo/sofia-living-1024.webp',
+  'loft-s-tuhlena-stena-plovdiv': '/demo/plovdiv-loft-bed-1024.webp',
+}
+
+/** Началната страница „/“ за невлезли: полза → болки → календарът в телефона → какво получавате → страница за гости → сметка → екрани → пакети → стъпки → въпроси → заявка. */
 export default function Landing({ title, description }) {
   const wide = useWide('(min-width: 1000px)')
   // Залепената лента на телефон се показва САМО след героя и докато формата не е на екрана — иначе са 3 еднакви бутона наведнъж.
@@ -61,9 +69,20 @@ export default function Landing({ title, description }) {
             <img src="/brand/logo-horizontal.png" alt="" width="1100" height="241" />
           </Link>
           <nav className="demo-nav" aria-label="Вход и достъп">
-            <Link to="/demo" className="demo-link lp-hide-s">
-              Виж демото
-            </Link>
+            {wide && (
+              <>
+                <a href="#lp-feat" className="demo-link">
+                  Какво прави
+                </a>
+                <a href="#kalendar" className="demo-link">
+                  Google и iPhone
+                </a>
+                <a href="#paketi" className="demo-link">
+                  Пакети
+                </a>
+                <AppLangSwitch className="lp-lang" />
+              </>
+            )}
             <Link to="/login" className="demo-link">
               Вход
             </Link>
@@ -76,61 +95,87 @@ export default function Landing({ title, description }) {
 
       <main id="lp-main">
         {/* 1. Полза */}
-        <section className="stay-wrap demo-hero lp-hero" ref={heroRef}>
-          <div className="demo-hero__text">
-            <AppLangSwitch className="mb-4 max-w-56" />
-            <p className="demo-eyebrow">За имоти под наем</p>
-            <h1>Резервациите от Airbnb и Booking на едно място</h1>
-            <p>
-              StayFlow събира в един календар резервациите от Airbnb, Booking и директните от гостите и смята колко печелите след комисионите.
-              На български, от телефона ви.
-            </p>
-            <div className="demo-hero__row">
-              <Link to="/access" className="stay-btn">
-                Опитай {TRIAL_DAYS} дни безплатно
-              </Link>
-              <a href="#tour" className="stay-btn-outline">
-                Разгледай приложението
-              </a>
+        <section className="lp-hero" ref={heroRef}>
+          <div className="stay-wrap lp-hero__in">
+            <div className="lp-hero__text">
+              {!wide && <AppLangSwitch className="lp-lang" />}
+              <h1>Резервациите от Airbnb и Booking на едно място</h1>
+              <p>
+                StayFlow събира в един календар резервациите от Airbnb, Booking и директните от гостите и смята колко печелите след
+                комисионите.
+              </p>
+              <div className="demo-hero__row">
+                <Link to="/access" className="stay-btn">
+                  Опитай {TRIAL_DAYS} дни безплатно
+                </Link>
+                <Link to="/demo" className="stay-btn-outline">
+                  Виж демото
+                </Link>
+              </div>
+              <p className="lp-hero__note">Без карта и без задължение.</p>
             </div>
-            <ul className="lp-trust">
-              <li>{TRIAL_DAYS} дни безплатно, без карта</li>
-              <li>Airbnb и Booking.com през iCal</li>
-              <li>Български, гръцки, македонски</li>
-            </ul>
+            <img
+              className="lp-hero__photo"
+              src="/demo/sofia-living-wide-1024.webp"
+              srcSet="/demo/sofia-living-wide-480.webp 480w, /demo/sofia-living-wide-1024.webp 1024w"
+              sizes="(min-width: 1000px) 620px, 100vw"
+              width="1024"
+              height="694"
+              alt=""
+              fetchPriority="high"
+            />
           </div>
-          {wide ? (
-            <div className="demo-hero__art tour-shots" aria-hidden="true">
-              <div className="tour-win">
-                <div className="tour-win__bar">
-                  <i />
-                  <i />
-                  <i />
-                </div>
-                <img src="/demo/tour/desktop-calendar.webp" width="1440" height="900" alt="" decoding="async" fetchPriority="high" />
-              </div>
-              <div className="tour-phone">
-                <img src="/demo/tour/phone-dashboard.webp" width="780" height="1688" alt="" decoding="async" />
-              </div>
-            </div>
-          ) : null}
+          <div className="stay-wrap">
+            <BookingBoard />
+          </div>
         </section>
 
         {/* 2. Болки */}
-        <section className="demo-sec demo-sec--soft" aria-labelledby="lp-pains">
+        <section className="demo-sec" aria-labelledby="lp-pains">
           <div className="stay-wrap">
             <h2 id="lp-pains">Познато ли ви е?</h2>
             <ul className="lp-pains">
-              {PAINS.map((p, i) => (
+              {PAINS.map((p) => (
                 <li key={p.title}>
-                  <span aria-hidden="true">{i + 1}</span>
-                  <div>
-                    <b>{p.title}</b>
-                    <p>{p.text}</p>
-                  </div>
+                  <b>{p.title}</b>
+                  <p>{p.text}</p>
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        {/* Връзката с календара на собственика */}
+        <section id="kalendar" className="demo-sec demo-sec--soft" aria-labelledby="lp-cal">
+          <div className="stay-wrap lp-cal">
+            <div className="lp-cal__art" aria-hidden="true">
+              <img src="/demo/terrace-4-1200.webp" width="1200" height="1600" alt="" loading="lazy" decoding="async" />
+              <div className="lp-note">
+                <img src="/icon-192.png" width="40" height="40" alt="" loading="lazy" />
+                <p>
+                  <b>Къща край морето: Мария</b>
+                  <span>Пристига утре</span>
+                </p>
+              </div>
+            </div>
+            <div>
+              <h2 id="lp-cal">Резервациите и в календара на телефона ви</h2>
+              <p className="demo-lead">Свързвате StayFlow веднъж и виждате всички имоти в календара, който вече ползвате.</p>
+              <dl className="lp-cal__list">
+                <div>
+                  <dt>iPhone</dt>
+                  <dd>Добавя се с един бутон от телефона. Напомня вечерта преди пристигане и сутринта в самия ден.</dd>
+                </div>
+                <div>
+                  <dt>Google Calendar</dt>
+                  <dd>Добавя се веднъж от компютър и се вижда навсякъде, където е вашият Google акаунт.</dd>
+                </div>
+                <div>
+                  <dt>Telegram</dt>
+                  <dd>Съобщение веднага щом гост изпрати заявка от вашата страница.</dd>
+                </div>
+              </dl>
+            </div>
           </div>
         </section>
 
@@ -138,7 +183,6 @@ export default function Landing({ title, description }) {
         <section className="demo-sec" aria-labelledby="lp-feat">
           <div className="stay-wrap">
             <h2 id="lp-feat">Всичко на един екран</h2>
-            <p className="demo-lead">Само неща, които вече работят в приложението.</p>
             <ul className="lp-feat">
               {FEATURES.map((f) => (
                 <li key={f.title}>
@@ -158,6 +202,28 @@ export default function Landing({ title, description }) {
           </div>
         </section>
 
+        {/* Страницата за гости: трите примерни обяви */}
+        <section className="demo-sec lp-sea" aria-labelledby="lp-guest">
+          <div className="stay-wrap">
+            <h2 id="lp-guest">
+              Страницата, която виждат гостите ви <span className="lp-tag">в пакет Про</span>
+            </h2>
+            <p className="demo-lead">
+              Линк за Instagram, Viber или обявата ви: гостът избира дати, вижда цената и ви праща заявка — без комисиона.
+            </p>
+            <ul className="lp-homes">
+              {DEMO_PROPERTIES.map((d) => (
+                <li key={d.slug}>
+                  <Link to={`/demo/${d.slug}`}>
+                    <img src={HOME_PHOTOS[d.slug]} alt="" width="1024" height="694" loading="lazy" decoding="async" />
+                    <b>{d.property.name}</b>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
         {/* 4. Сметка */}
         <section className="demo-sec demo-sec--soft" aria-labelledby="lp-calc">
           <div className="stay-wrap">
@@ -166,6 +232,9 @@ export default function Landing({ title, description }) {
             <Calculator />
           </div>
         </section>
+
+        {/* 7. Екраните */}
+        <DemoTour />
 
         {/* 5. Пакети (без цена) */}
         <section id="paketi" className="demo-sec" aria-labelledby="lp-plans">
@@ -214,9 +283,6 @@ export default function Landing({ title, description }) {
           </div>
         </section>
 
-        {/* 7. Екраните */}
-        <DemoTour />
-
         {/* 8. Реални отзиви — само ако има */}
         {TESTIMONIALS.length > 0 && (
           <section className="demo-sec demo-sec--soft" aria-labelledby="lp-say">
@@ -249,7 +315,7 @@ export default function Landing({ title, description }) {
                 <p>
                   <b>Иван</b> — прави и поддържа StayFlow.
                 </p>
-                <p>Настройвам ви лично, отговарям лично във Viber и приемам вашите идеи за приложението.</p>
+                <p>Настройвам ви лично, отговарям лично във Viber и приемам вашите идеи.</p>
               </div>
             </div>
             <ul className="lp-promises">

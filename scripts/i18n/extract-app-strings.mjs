@@ -23,7 +23,7 @@ export const EXCLUDE = [
   `pages${sep}guest${sep}`, // картата за госта — публична, за гостите на собственика
   `lib${sep}guestConfirm.js`, `lib${sep}confirmationPdf.js`, // съобщението и PDF „Потвърждение“ са документи на български към госта (като фактурата); заглавията на CSV също
   `lib${sep}invoicePdf.js`, `lib${sep}localeDates.js`, // македонските имена на месеци (изход, не изходен текст) // фактурата е документ на български (за гост/счетоводство)
-  `lib${sep}icalServer.js`, `lib${sep}bookingRequestServer.js`, `lib${sep}outboxProcessor.js`, `lib${sep}notificationAdapters.js`,
+  `lib${sep}icalServer.js`, `lib${sep}ownerCalendar.js`, `lib${sep}bookingRequestServer.js`, `lib${sep}outboxProcessor.js`, `lib${sep}notificationAdapters.js`,
   `lib${sep}autoEntriesServer.js`, `lib${sep}photoAnalysisServer.js`, // само на сървъра
   `pages${sep}DesignSystem.jsx`, // витрината на дизайна — вътрешна
   `i18n${sep}el.js`, `i18n${sep}mk.js`, `i18n${sep}greece.js`, `i18n${sep}greece2.js`, `i18n${sep}hotel.js`, `i18n${sep}payments.js`, `i18n${sep}fixes.js`, `i18n${sep}landing.js`, `i18n${sep}app.js`, `lib${sep}icalSyncServer.js`, `lib${sep}autoMessages.js`, `lib${sep}freeDates.js`, `lib${sep}syncMarks.js`, `lib${sep}guestMessagesServer.js`, `lib${sep}messageTemplates.js`, // шаблоните са текстове към госта (като guestConfirm.js)

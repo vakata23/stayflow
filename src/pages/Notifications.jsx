@@ -3,6 +3,7 @@ import { Bell, Mail, Send, Trash2, CheckCircle2, XCircle, Clock } from 'lucide-r
 import { supabase } from '../lib/supabase'
 import { apiBase } from '../lib/appUrl'
 import { useAuth } from '../context/AuthContext'
+import CalendarConnect from '../components/CalendarConnect'
 import { PageHeader, Card, Field, Input, Select, Button, Alert, Spinner, EmptyState } from '../components/ui'
 
 const CHANNEL_LABELS = { email: 'Имейл', telegram: 'Telegram' }
@@ -138,6 +139,11 @@ export default function Notifications() {
       />
 
       <div className="mt-8 space-y-6">
+        <Card className="p-6">
+          <h2 className="type-heading mb-3">Свържи с моя календар</h2>
+          <CalendarConnect />
+        </Card>
+
         <Card className="p-6">
           <h2 className="type-heading">Адресати</h2>
 

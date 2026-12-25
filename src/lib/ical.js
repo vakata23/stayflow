@@ -36,11 +36,11 @@ function foldLine(line) {
 
 /**
  * Съставя .ics календар от резервации.
- * events: [{ uid, start: 'YYYY-MM-DD', end: 'YYYY-MM-DD', summary }]
+ * events: [{ uid, start: 'YYYY-MM-DD', end: 'YYYY-MM-DD', summary, description?, alarms?: ['-PT6H'] }]
  * DTEND е изключващ — точно както Airbnb/Booking очакват
  * (денят на напускане е свободен).
  */
-export function buildIcs({ calendarName, events, stamp }) {
+export function buildIcs({ calendarName, events, stamp, refreshHours }) {
   const dtstamp = (stamp || new Date().toISOString()).replace(/[-:]/g, '').replace(/\.\d{3}/, '')
 
   const lines = [
@@ -51,6 +51,7 @@ export function buildIcs({ calendarName, events, stamp }) {
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${escapeText(calendarName)}`,
   ]
+  if (refreshHours) lines.push(`REFRESH-INTERVAL;VALUE=DURATION:PT${refreshHours}H`, `X-PUBLISHED-TTL:PT${refreshHours}H`)
 
   for (const ev of events) {
     lines.push(
@@ -59,9 +60,13 @@ export function buildIcs({ calendarName, events, stamp }) {
       `DTSTAMP:${dtstamp}`,
       `DTSTART;VALUE=DATE:${toIcsDate(ev.start)}`,
       `DTEND;VALUE=DATE:${toIcsDate(ev.end)}`,
-      `SUMMARY:${escapeText(ev.summary)}`,
-      'END:VEVENT'
+      `SUMMARY:${escapeText(ev.summary)}`
     )
+    if (ev.description) lines.push(`DESCRIPTION:${escapeText(ev.description)}`)
+    for (const trigger of ev.alarms ?? []) {
+      lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `TRIGGER:${trigger}`, `DESCRIPTION:${escapeText(ev.summary)}`, 'END:VALARM')
+    }
+    lines.push('END:VEVENT')
   }
 
   lines.push('END:VCALENDAR')

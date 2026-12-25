@@ -84,7 +84,7 @@ for (const [w, h] of [[1440, 900], [375, 812]]) {
     await page.waitForURL('**/login')
     ok('„Вход“ от началната страница отвежда към /login', new URL(page.url()).pathname === '/login')
     await page.goBack()
-    await page.waitForSelector('.demo-hero h1')
+    await page.waitForSelector('h1')
     await page.getByRole('link', { name: 'Опитай безплатно' }).first().click()
     await page.waitForURL('**/access')
     ok('„Опитай безплатно“ отвежда към /access (форма за заявка), не към свободна регистрация', new URL(page.url()).pathname === '/access')

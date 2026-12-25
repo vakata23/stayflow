@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useCallback, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { CalendarDays, ChevronLeft, ChevronRight, Plus, Building2, Search, Ban, Tag } from 'lucide-react'
+import { CalendarDays, ChevronLeft, ChevronRight, Plus, Building2, Search, Ban, Tag, CalendarPlus } from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import {
   MONTHS_BG,
@@ -25,6 +25,7 @@ import BookingFormModal from './bookings/BookingFormModal'
 import MonthGrid from '../components/MonthGrid'
 import PayLegend from '../components/PayLegend'
 import FreeDatesModal from '../components/FreeDatesModal'
+import CalendarConnect from '../components/CalendarConnect'
 import PriceRangeModal from '../components/PriceRangeModal'
 import { loadBalances } from '../lib/balances'
 import { paymentState } from '../lib/paymentState'
@@ -58,6 +59,7 @@ export default function Calendar() {
   const [basePrice, setBasePrice] = useState(0)
   const [blocksOn, setBlocksOn] = useState(false)
   const [freeOpen, setFreeOpen] = useState(false)
+  const [connectOpen, setConnectOpen] = useState(false)
   const [priceMode, setPriceMode] = useState(false) // избиране на дни за нова цена
   const [picked, setPicked] = useState(null) // първият избран ден
   const [range, setRange] = useState(null) // { from, to } → прозорецът за цената
@@ -290,6 +292,10 @@ export default function Calendar() {
               <Search className="h-4 w-4 shrink-0" aria-hidden="true" />
               Свободни дати
             </Button>
+            <Button variant="secondary" className="max-sm:px-2" onClick={() => setConnectOpen(true)}>
+              <CalendarPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+              Google и iPhone
+            </Button>
             {blocksOn && (
               <Button variant="secondary" className="max-sm:px-2" onClick={() => openNewBooking(today, { is_block: true })} disabled={properties.length === 0}>
                 <Ban className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -488,6 +494,10 @@ export default function Calendar() {
           <Plus className="h-4 w-4" />
           Нова резервация
         </Button>
+      </Modal>
+
+      <Modal open={connectOpen} onClose={() => setConnectOpen(false)} title="Свържи с моя календар">
+        <CalendarConnect />
       </Modal>
 
       <FreeDatesModal

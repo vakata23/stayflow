@@ -55,7 +55,7 @@ async function handleFeed({ token, supabaseUrl, supabaseKey }) {
     status: 200,
     contentType: 'text/calendar; charset=utf-8',
     body: ics,
-    headers: { 'Cache-Control': 'public, max-age=300' },
+    headers: { 'Cache-Control': 'public, max-age=300', 'X-Robots-Tag': 'noindex' },
   }
 }
 
