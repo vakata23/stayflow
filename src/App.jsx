@@ -16,6 +16,7 @@ import UpdatePassword from './pages/auth/UpdatePassword'
 // Останалите модули се зареждат при нужда (route-based code splitting).
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const Profile = lazy(() => import('./pages/Profile'))
+const DeleteAccount = lazy(() => import('./pages/DeleteAccount'))
 const PropertiesList = lazy(() => import('./pages/properties/PropertiesList'))
 const PropertyNew = lazy(() => import('./pages/properties/PropertyNew'))
 const PropertyDetail = lazy(() => import('./pages/properties/PropertyDetail'))
@@ -83,6 +84,7 @@ export default function App() {
             {/* Правна информация — публична, без login */}
             <Route path="/privacy" element={<Privacy />} />
             <Route path="/terms" element={<Terms />} />
+            <Route path="/delete-account" element={<DeleteAccount />} />
             <Route path="/access" element={<AccessRequest />} />
 
             {/* Витрина на дизайн системата — без данни, noindex */}

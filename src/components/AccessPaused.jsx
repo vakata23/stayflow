@@ -56,6 +56,9 @@ export default function AccessPaused({ state, trial = false }) {
           <LogOut className="h-4 w-4" aria-hidden="true" />
           Изход
         </button>
+        <Link to="/delete-account" className="mx-auto inline-flex min-h-11 items-center text-sm text-ink-soft underline hover:text-ink">
+          Изтриване на акаунта
+        </Link>
       </div>
     </AuthLayout>
   )

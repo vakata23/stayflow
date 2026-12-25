@@ -142,6 +142,12 @@ export default function Profile() {
           </p>
         </Card>
       </div>
+
+      <p className="mt-8">
+        <Link to="/delete-account" className="inline-flex min-h-11 items-center font-semibold text-danger underline">
+          Изтриване на акаунта
+        </Link>
+      </p>
     </div>
   )
 }

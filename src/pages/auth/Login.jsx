@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
 import AuthLayout from '../../components/AuthLayout'
 import { Field, Input, Button, Alert } from '../../components/ui'
 
 export default function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState(null)
@@ -30,7 +31,7 @@ export default function Login() {
       )
       return
     }
-    navigate('/')
+    navigate(location.state?.from ?? '/')
   }
 
   return (

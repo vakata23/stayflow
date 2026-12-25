@@ -103,7 +103,8 @@ export default function Terms() {
       <section aria-labelledby="t-end">
         <H2 id="t-end">9. Прекратяване</H2>
         <P>
-          Можете да спрете да ползвате услугата по всяко време и да поискате изтриване на акаунта си
+          Можете да спрете да ползвате услугата по всяко време и сами да изтриете акаунта си от{' '}
+          <Link className="font-semibold text-accent underline underline-offset-2" to="/delete-account">Изтриване на акаунт</Link>, или да поискате това
           {email ? (
             <>
               {' '}

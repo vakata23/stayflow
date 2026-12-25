@@ -35,6 +35,10 @@ export const PAGES = {
     title: 'Условия за ползване | StayFlow',
     description: 'Условия за ползване на StayFlow: достъп, плащане, отговорности и прекратяване.',
   },
+  '/delete-account': {
+    title: 'Изтриване на акаунт в StayFlow',
+    description: 'Как да изтриете акаунта си в StayFlow и какви данни се изтриват с него.',
+  },
   '/demo': {
     title: 'Вижте какво има вътре — демо на StayFlow, без регистрация',
     description:
@@ -105,4 +109,4 @@ export default async (request, context) => {
   }
 }
 
-export const config = { path: ['/', '/login', '/signup', '/demo', '/access', '/privacy', '/terms'] }
+export const config = { path: ['/', '/login', '/signup', '/demo', '/access', '/privacy', '/terms', '/delete-account'] }
